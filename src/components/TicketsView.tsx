@@ -1,0 +1,549 @@
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import {
+  PlaneTakeoff,
+  Copy,
+  Check,
+  Upload,
+  Phone,
+  MessageCircle,
+  Edit3,
+  Plus,
+  Minus,
+  Save,
+  Sparkles,
+  PlusCircle,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { BRAND_LOGO_URL } from '../data/seedData';
+import type { Booking } from '../types/app';
+import { calculateBookingPackageTotal, formatWhatsappPhone } from '../utils/calculations';
+import { EditableText } from './EditableText';
+
+const BoardingQr: React.FC<{ payload: string }> = ({ payload }) => {
+  const [src, setSrc] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(payload, {
+      width: 148,
+      margin: 1,
+      color: { dark: '#082920', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setSrc(url);
+      })
+      .catch(() => {
+        // ignore QR error
+      });
+    return () => {
+      active = false;
+    };
+  }, [payload]);
+
+  if (!src) {
+    return <div className="h-28 w-28 rounded-xl bg-[#EDE6D5] animate-pulse" />;
+  }
+
+  return (
+    <img
+      src={src}
+      alt="Boarding Pass QR Code"
+      className="h-28 w-28 rounded-xl border border-[#082920]/15 bg-white p-1.5"
+    />
+  );
+};
+
+export const TicketsView: React.FC = () => {
+  const {
+    t,
+    trips,
+    meals,
+    bookings,
+    updateBooking,
+    addOrUpdateSeatRequest,
+    settings,
+    openBookingModal,
+    showToast,
+  } = useApp();
+
+  const [selectedId, setSelectedId] = useState<string>(bookings[0]?.id ?? '');
+  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
+  const [copiedIban, setCopiedIban] = useState(false);
+
+  // Post-booking editor draft state
+  const [draftMobile, setDraftMobile] = useState('');
+  const [draftSpecial, setDraftSpecial] = useState('');
+  const [draftSeatReq, setDraftSeatReq] = useState('');
+  const [draftMeals, setDraftMeals] = useState<Record<string, number>>({});
+
+  const activeBooking =
+    bookings.find((b) => b.id === selectedId) ?? bookings[0] ?? null;
+
+  const startEditing = (booking: Booking) => {
+    setEditingTicketId(booking.id);
+    setDraftMobile(booking.mobile);
+    setDraftSpecial(booking.specialRequest);
+    setDraftSeatReq(booking.seatChangeRequest);
+    setDraftMeals({ ...booking.mealQuantities });
+  };
+
+  const saveSelfServiceEdits = (booking: Booking) => {
+    updateBooking(booking.id, {
+      mobile: draftMobile.trim() || booking.mobile,
+      specialRequest: draftSpecial.trim(),
+      seatChangeRequest: draftSeatReq.trim(),
+      mealQuantities: draftMeals,
+    });
+    if (draftSeatReq.trim()) {
+      addOrUpdateSeatRequest(booking, draftSeatReq.trim());
+    }
+    setEditingTicketId(null);
+    showToast('Ticket updated & synced with organiser manifest');
+  };
+
+  const handleCopyIban = () => {
+    navigator.clipboard?.writeText(settings.bankIban).catch(() => {});
+    setCopiedIban(true);
+    showToast('SNB IBAN copied');
+    setTimeout(() => setCopiedIban(false), 2000);
+  };
+
+  const handleSlipUpload = (booking: Booking, file?: File) => {
+    if (!file) return;
+    updateBooking(booking.id, {
+      paymentSlipName: file.name,
+      status: 'Slip Uploaded',
+    });
+    showToast(`Payment slip "${file.name}" attached`);
+  };
+
+  if (!activeBooking) {
+    return (
+      <div className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-10 text-center space-y-4">
+        <h2 className="font-display text-3xl font-bold">No Active Boarding Passes Yet</h2>
+        <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5]">
+          Reserve your family seats on an upcoming Riyadh departure to receive your digital RUH → MKK boarding pass.
+        </p>
+        <button
+          type="button"
+          onClick={() => openBookingModal(trips[0]?.id ?? 'trip-dec-24')}
+          className="inline-flex items-center gap-2 rounded-xl bg-[#082920] dark:bg-[#DFC082] px-6 py-3 text-sm font-semibold text-[#F6F2E7] dark:text-[#041410]"
+        >
+          <PlusCircle className="h-4 w-4" />
+          Book First Journey
+        </button>
+      </div>
+    );
+  }
+
+  const trip = trips.find((tr) => tr.id === activeBooking.tripId) ?? trips[0];
+  const tier =
+    trip.roomTiers.find((r) => r.id === activeBooking.roomTierId) ?? trip.roomTiers[0];
+  const enabledMeals = meals.filter((m) => trip.enabledMealIds.includes(m.id));
+  const pricing = calculateBookingPackageTotal(activeBooking, trip, enabledMeals);
+  const isEditing = editingTicketId === activeBooking.id;
+  const waHref = `https://wa.me/${formatWhatsappPhone(settings.organiserWhatsapp)}?text=${encodeURIComponent(
+    `Assalamu Alaikum, regarding booking ${activeBooking.bookingRef} (${activeBooking.familyHeadName}).`
+  )}`;
+
+  const qrPayload = JSON.stringify({
+    ref: activeBooking.bookingRef,
+    head: activeBooking.familyHeadName,
+    seats: activeBooking.passengers.map((p) => p.seatNumber),
+    trip: trip.dateLabel,
+    status: activeBooking.status,
+  });
+
+  return (
+    <div className="space-y-8 pb-12">
+      {/* Header + Ticket Selector */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
+            Airline-Style Boarding Pass · SNB Payment · Post-Booking Self-Service
+          </p>
+          <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold text-[#082920] dark:text-[#F5F1E6]">
+            <EditableText id="tickets-page-title" defaultValue={t.sections.ticketsTitle} />
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => openBookingModal(trip.id)}
+          className="inline-flex items-center gap-2 rounded-xl bg-[#082920] dark:bg-[#DFC082] px-5 py-3 text-xs font-semibold text-[#F6F2E7] dark:text-[#041410] whitespace-nowrap self-start sm:self-auto"
+        >
+          <PlusCircle className="h-4 w-4" />
+          New Family Booking
+        </button>
+      </div>
+
+      {/* Booking Switcher Tabs */}
+      {bookings.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {bookings.map((bk) => {
+            const active = bk.id === activeBooking.id;
+            return (
+              <button
+                key={bk.id}
+                type="button"
+                onClick={() => {
+                  setSelectedId(bk.id);
+                  setEditingTicketId(null);
+                }}
+                className={`rounded-xl border px-4 py-2.5 text-xs font-semibold luxury-transition ${
+                  active
+                    ? 'border-[#082920] bg-[#082920] text-[#F6F2E7] dark:border-[#DFC082] dark:bg-[#DFC082] dark:text-[#041410]'
+                    : 'border-[#082920]/15 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] text-[#082920] dark:text-[#F5F1E6]'
+                }`}
+              >
+                <span className="tabular-nums">{bk.bookingRef}</span> · {bk.familyHeadName}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Main 2-Column Layout: Luxury Boarding Pass + SNB Payment Card */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Luxury Boarding Pass (RUH -> MKK) */}
+        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl border border-[#B8924A]/35 bg-[#FFFFFF] dark:bg-[#0B261E] shadow-sm">
+          {/* Subtle Logo Seal in Corner */}
+          <div className="bg-[#082920] dark:bg-[#041410] px-6 sm:px-8 py-6 text-[#F5F1E6] flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <img
+                src={BRAND_LOGO_URL}
+                alt="ABU ASMA Seal"
+                referrerPolicy="no-referrer"
+                className="h-12 w-12 rounded-xl object-contain bg-[#F6F2E7] p-0.5 border border-[#DFC082]/50"
+              />
+              <div>
+                <p className="text-xs font-medium text-[#DFC082]">
+                  ABU ASMA JOURNEYS · {activeBooking.bookingRef}
+                </p>
+                <p className="font-display text-2xl font-bold tracking-wide">
+                  RUH <PlaneTakeoff className="inline h-5 w-5 mx-1 text-[#DFC082]" /> MKK / MED
+                </p>
+              </div>
+            </div>
+            <div className="text-end">
+              <p className="text-xs text-[#DFC082]">Status</p>
+              <p className="text-sm font-bold">
+                {t.status[activeBooking.status]}
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-dashed border-[#082920]/20 dark:border-[#DFC082]/25 pb-6">
+              <div className="space-y-2">
+                <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
+                  {trip.title} · {trip.dateLabel}
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
+                  {activeBooking.familyHeadName}
+                </h2>
+                <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5] tabular-nums">
+                  Mobile: {activeBooking.mobile} · Room: {tier?.name} · Flask: {activeBooking.flaskContribution}
+                </p>
+              </div>
+              <div className="shrink-0 self-start sm:self-center">
+                <BoardingQr payload={qrPayload} />
+              </div>
+            </div>
+
+            {/* Passengers & Seats */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C6B66] dark:text-[#A9BDB5]">
+                Pilgrims &amp; Coach Seats ({activeBooking.passengers.length})
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {activeBooking.passengers.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between rounded-xl border border-[#082920]/10 dark:border-[#DFC082]/15 bg-[#F6F2E7] dark:bg-[#071D17] px-4 py-2.5"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-[#082920] dark:text-[#F5F1E6]">
+                        {p.fullName}
+                      </p>
+                      <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">{p.gender}</p>
+                    </div>
+                    <span className="rounded-lg bg-[#082920] dark:bg-[#DFC082] px-2.5 py-1 text-xs font-bold tabular-nums text-[#F6F2E7] dark:text-[#041410] whitespace-nowrap shrink-0">
+                      Seat {p.seatNumber}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Special Request & Organiser Reply */}
+            {(activeBooking.specialRequest || activeBooking.seatChangeRequest || activeBooking.organiserReply) && (
+              <div className="space-y-2 rounded-2xl bg-[#EDE6D5]/70 dark:bg-[#071D17] p-4 text-sm">
+                {activeBooking.specialRequest && (
+                  <p>
+                    <strong className="text-[#082920] dark:text-[#DFC082]">Special Request:</strong>{' '}
+                    {activeBooking.specialRequest}
+                  </p>
+                )}
+                {activeBooking.seatChangeRequest && (
+                  <p>
+                    <strong className="text-[#082920] dark:text-[#DFC082]">Seat Change Note:</strong>{' '}
+                    {activeBooking.seatChangeRequest}
+                  </p>
+                )}
+                {activeBooking.organiserReply && (
+                  <p className="text-[#082920] dark:text-[#F5F1E6]">
+                    <strong className="text-[#B8924A] dark:text-[#DFC082]">Organiser Reply:</strong>{' '}
+                    {activeBooking.organiserReply}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Financial Summary & Self-Service Trigger */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#082920]/10 dark:border-[#DFC082]/15 pt-5">
+              <div>
+                <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5] tabular-nums">
+                  Package {pricing.packageSar} SAR + Meals {pricing.mealsSar} SAR
+                </p>
+                <p className="font-display text-2xl font-bold tabular-nums text-[#B8924A] dark:text-[#DFC082]">
+                  Total Due: {pricing.grandTotalSar} SAR
+                </p>
+              </div>
+
+              {!isEditing && (
+                <button
+                  type="button"
+                  onClick={() => startEditing(activeBooking)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#B8924A] px-4 py-2.5 text-xs font-semibold text-[#B8924A] dark:text-[#DFC082] hover:bg-[#B8924A]/10"
+                >
+                  <Edit3 className="h-4 w-4" />
+                  Edit Meals, Mobile &amp; Requests
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: SNB Bank Transfer + Support */}
+        <div className="lg:col-span-5 space-y-5">
+          <div className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 space-y-5 shadow-sm">
+            <div>
+              <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
+                {settings.bankName}
+              </p>
+              <h3 className="mt-1 font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
+                SNB Bank Transfer
+              </h3>
+            </div>
+
+            <div className="rounded-2xl bg-[#F6F2E7] dark:bg-[#071D17] p-4 space-y-3">
+              <div>
+                <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">Account Name</p>
+                <p className="font-arabic text-lg font-bold text-[#082920] dark:text-[#F5F1E6]">
+                  <EditableText id="snb-acct-name" defaultValue={settings.bankAccountName} />
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">IBAN</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <code className="text-xs sm:text-sm font-bold tabular-nums text-[#082920] dark:text-[#DFC082] break-all">
+                    {settings.bankIban}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyIban}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#082920] dark:bg-[#DFC082] px-3 py-1.5 text-xs font-semibold text-[#F6F2E7] dark:text-[#041410] shrink-0"
+                  >
+                    {copiedIban ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedIban ? t.actions.copied : t.actions.copyIban}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Slip Upload */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C6B66] dark:text-[#A9BDB5]">
+                Upload Payment Receipt / Slip
+              </label>
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#B8924A] bg-[#F6F2E7]/60 dark:bg-[#041410]/60 px-4 py-3.5 text-xs font-semibold text-[#082920] dark:text-[#DFC082] hover:bg-[#B8924A]/10">
+                <Upload className="h-4 w-4" />
+                <span>
+                  {activeBooking.paymentSlipName
+                    ? `Uploaded: ${activeBooking.paymentSlipName} (Replace)`
+                    : 'Choose Image or PDF Transfer Slip'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) => handleSlipUpload(activeBooking, e.target.files?.[0])}
+                />
+              </label>
+            </div>
+
+            {/* Direct Call / WhatsApp */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <a
+                href={`tel:${settings.organiserWhatsapp.replace(/\s+/g, '')}`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 py-3 text-xs font-semibold text-[#082920] dark:text-[#F5F1E6] hover:border-[#B8924A]"
+              >
+                <Phone className="h-4 w-4 text-[#B8924A] dark:text-[#DFC082]" />
+                {t.actions.callOrganiser}
+              </a>
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#082920] dark:bg-[#DFC082] py-3 text-xs font-semibold text-[#F6F2E7] dark:text-[#041410]"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Post-Booking Self-Service Editor Drawer / Panel */}
+      {isEditing && (
+        <section className="rounded-3xl border border-[#B8924A]/45 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 sm:p-8 space-y-6 shadow-md">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#082920]/10 dark:border-[#DFC082]/15 pb-4">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Post-Booking Self-Service Editor
+              </p>
+              <h3 className="mt-1 font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
+                Update Ticket {activeBooking.bookingRef}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setEditingTicketId(null)}
+              className="rounded-xl border border-[#082920]/15 dark:border-[#DFC082]/20 px-4 py-2 text-xs font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="edit-mobile" className="block text-sm font-medium mb-1.5">
+                  Update Mobile / WhatsApp Number
+                </label>
+                <input
+                  id="edit-mobile"
+                  type="tel"
+                  value={draftMobile}
+                  onChange={(e) => setDraftMobile(e.target.value)}
+                  className="w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-2.5 text-sm tabular-nums"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="edit-special" className="block text-sm font-medium mb-1.5">
+                  Special Requests &amp; Room / Bus Notes
+                </label>
+                <textarea
+                  id="edit-special"
+                  rows={3}
+                  value={draftSpecial}
+                  onChange={(e) => setDraftSpecial(e.target.value)}
+                  placeholder='e.g. "I have to travel with my brother and arrange a room with him", "Not returning to Riyadh — late check-out"'
+                  className="w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="edit-seat-req" className="block text-sm font-medium mb-1.5">
+                  Submit a Seat Change Request
+                </label>
+                <input
+                  id="edit-seat-req"
+                  type="text"
+                  value={draftSeatReq}
+                  onChange={(e) => setDraftSeatReq(e.target.value)}
+                  placeholder='e.g. "I want front seat" or "Keep me with br. Abdullah"'
+                  className="w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Post-Booking Meal Add-On Counters */}
+            <div className="space-y-3">
+              <p className="text-sm font-medium">Modify Family Meal Add-Ons</p>
+              <div className="grid grid-cols-1 gap-2.5 max-h-80 overflow-y-auto luxury-scroll pr-1">
+                {enabledMeals.map((meal) => {
+                  const qty = draftMeals[meal.id] || 0;
+                  return (
+                    <div
+                      key={meal.id}
+                      className="flex items-center justify-between rounded-xl border border-[#082920]/12 dark:border-[#DFC082]/18 bg-[#F6F2E7] dark:bg-[#041410] px-3.5 py-2.5"
+                    >
+                      <div>
+                        <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
+                          {meal.dayLabel} · {meal.city}
+                        </p>
+                        <p className="text-sm font-semibold">
+                          {meal.name}{' '}
+                          <span className="tabular-nums text-[#B8924A] dark:text-[#DFC082]">
+                            ({meal.price} SAR)
+                          </span>
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftMeals((p) => ({
+                              ...p,
+                              [meal.id]: Math.max(0, (p[meal.id] || 0) - 1),
+                            }))
+                          }
+                          aria-label={`Decrease ${meal.name}`}
+                          className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#082920]/20 dark:border-[#DFC082]/25 bg-white dark:bg-[#0B261E]"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-5 text-center text-sm font-bold tabular-nums">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftMeals((p) => ({
+                              ...p,
+                              [meal.id]: (p[meal.id] || 0) + 1,
+                            }))
+                          }
+                          aria-label={`Increase ${meal.name}`}
+                          className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-[#082920] dark:bg-[#DFC082] text-white dark:text-[#041410]"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={() => saveSelfServiceEdits(activeBooking)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#082920] dark:bg-[#DFC082] px-6 py-3 text-sm font-semibold text-[#F6F2E7] dark:text-[#041410]"
+            >
+              <Save className="h-4 w-4" />
+              Save Ticket Changes
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};

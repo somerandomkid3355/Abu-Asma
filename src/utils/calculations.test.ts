@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  aggregateFoodMatrix,
+  calculateBookingPackageTotal,
+  formatHotelWhatsappMessage,
+  formatWhatsappPhone,
+  generateCoachSeats,
+  parseCsvToBookings,
+  suggestRoomsFromBookings,
+  swapBookingSeat,
+} from './calculations';
+import type { Booking, MealItem, Trip } from '../types/app';
+
+const sampleTrip: Trip = {
+  id: 'trip-dec-24',
+  title: 'Makkah & Madeenah Royal Ziyarah (24th Dec)',
+  subtitle: 'Thu 24 Dec 2026',
+  dateLabel: 'Thu 24 Dec 2026',
+  departureTime: '03:00 PM',
+  returnTime: 'Sun 8:00 AM',
+  coachType: 'VIP 2026 Coach',
+  makkahHotel: 'Le Méridien Towers Makkah',
+  madinahHotel: 'Madinah Markazia Hotel',
+  startingPrice: 360,
+  imageUrl: '/test.jpg',
+  enabledMealIds: ['fri-lunch-chicken', 'fri-dinner-roti'],
+  roomTiers: [
+    { id: 'tier-couples', name: 'Couples double bed', capacityLabel: '2 Guests', bedCount: 2, pricePerPerson: 475 },
+    { id: 'tier-triple', name: 'Triple bed room', capacityLabel: '3 Guests', bedCount: 3, pricePerPerson: 400 },
+    { id: 'tier-standard', name: 'Standard sharing', capacityLabel: '4-6 Guests', bedCount: 4, pricePerPerson: 360 },
+  ],
+};
+
+const sampleMeals: MealItem[] = [
+  { id: 'fri-lunch-chicken', dayLabel: 'Friday lunch', city: 'Makkah', name: 'Biryani Chicken', shortLabel: 'Fri Lunch Chicken', price: 15 },
+  { id: 'fri-dinner-roti', dayLabel: 'Friday dinner', city: 'Makkah', name: 'Roti Beef', shortLabel: 'Fri Dinner Roti', price: 13 },
+];
+
+const sampleBookings: Booking[] = [
+  {
+    id: 'b1',
+    bookingRef: 'AA-24D-101',
+    tripId: 'trip-dec-24',
+    familyHeadName: 'Brother Abdullah',
+    mobile: '0504150373',
+    roomTierId: 'tier-couples',
+    passengers: [
+      { id: 'p1', fullName: 'Abdullah', gender: 'Male', seatNumber: '01A' },
+      { id: 'p2', fullName: 'Amina', gender: 'Female', seatNumber: '01B' },
+    ],
+    mealQuantities: { 'fri-lunch-chicken': 2, 'fri-dinner-roti': 1 },
+    flaskContribution: 'Milk Tea',
+    specialRequest: 'Room near elevator',
+    seatChangeRequest: '',
+    status: 'Confirmed',
+    createdAt: '2026-12-10T10:00:00Z',
+  },
+  {
+    id: 'b2',
+    bookingRef: 'AA-24D-102',
+    tripId: 'trip-dec-24',
+    familyHeadName: 'Brother Yusuf',
+    mobile: '0551234567',
+    roomTierId: 'tier-triple',
+    passengers: [
+      { id: 'p3', fullName: 'Yusuf', gender: 'Male', seatNumber: '06A' },
+      { id: 'p4', fullName: 'Maryam', gender: 'Female', seatNumber: '06B' },
+      { id: 'p5', fullName: 'Zayd', gender: 'Child', seatNumber: '06C' },
+    ],
+    mealQuantities: { 'fri-lunch-chicken': 3 },
+    flaskContribution: 'None',
+    specialRequest: '',
+    seatChangeRequest: 'I want front seat',
+    status: 'Pending Payment',
+    createdAt: '2026-12-11T10:00:00Z',
+  },
+];
+
+test('generateCoachSeats creates 45 seats with front, rear, and backrow sections', () => {
+  const seats = generateCoachSeats();
+  assert.equal(seats.length, 45);
+  assert.equal(seats[0].id, '01A');
+  assert.equal(seats[19].id, '05D');
+  assert.equal(seats[20].id, '06A');
+  assert.equal(seats[44].id, '11E');
+  assert.equal(seats.filter((s) => s.section === 'front').length, 20);
+  assert.equal(seats.filter((s) => s.section === 'rear').length, 20);
+  assert.equal(seats.filter((s) => s.section === 'backrow').length, 5);
+});
+
+test('calculateBookingPackageTotal sums package and meals accurately', () => {
+  const result = calculateBookingPackageTotal(sampleBookings[0], sampleTrip, sampleMeals);
+  assert.equal(result.packageSar, 950);
+  assert.equal(result.mealsSar, 43);
+  assert.equal(result.grandTotalSar, 993);
+});
+
+test('aggregateFoodMatrix sums plates and total SAR across families', () => {
+  const summary = aggregateFoodMatrix(sampleBookings, sampleMeals, 'trip-dec-24');
+  assert.equal(summary.totalsByMealId['fri-lunch-chicken'], 5);
+  assert.equal(summary.totalsByMealId['fri-dinner-roti'], 1);
+  assert.equal(summary.totalPlates, 6);
+  assert.equal(summary.totalFoodAmountSar, 5 * 15 + 13);
+  assert.equal(summary.familyRows.length, 2);
+});
+
+test('suggestRoomsFromBookings derives room lines from active manifest', () => {
+  const lines = suggestRoomsFromBookings(sampleBookings, sampleTrip);
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].bedCapacity, 'Double');
+  assert.equal(lines[0].quantity, 1);
+  assert.equal(lines[1].bedCapacity, 'Triple');
+  assert.equal(lines[1].quantity, 1);
+});
+
+test('formatHotelWhatsappMessage produces required template', () => {
+  const msg = formatHotelWhatsappMessage(
+    {
+      requestDateLabel: 'Thursday 12/24',
+      groupName: 'Makkah & Madeenah Royal Ziyarah (24th Dec)',
+      lines: [
+        { id: '1', quantity: 3, roomClass: 'Standard room', bedCapacity: 'Double' },
+        { id: '2', quantity: 2, roomClass: 'Standard room', bedCapacity: 'Triple' },
+      ],
+    },
+    'Moulavi Mafhoom',
+    '+966 50 415 0373'
+  );
+  assert.match(msg, /Total: 5 Rooms/);
+  assert.match(msg, /3x Double \(Standard room\)/);
+  assert.match(msg, /Moulavi Mafhoom/);
+});
+
+test('swapBookingSeat swaps occupied seats cleanly without duplicates', () => {
+  const updated = swapBookingSeat(sampleBookings, 'b2', 'p3', '01A');
+  const b1Seats = updated.find((b) => b.id === 'b1')?.passengers.map((p) => p.seatNumber);
+  const b2Seats = updated.find((b) => b.id === 'b2')?.passengers.map((p) => p.seatNumber);
+  assert.deepEqual(b1Seats, ['06A', '01B']);
+  assert.deepEqual(b2Seats, ['01A', '06B', '06C']);
+});
+
+test('parseCsvToBookings parses quoted CSV rows cleanly', () => {
+  const csv = `Name,Mobile,Seats,Special Request\n"Al-Mansoor Family",0509988776,"03A 03B","Window please"`;
+  const parsed = parseCsvToBookings(csv, 'trip-dec-24');
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].familyHeadName, 'Al-Mansoor Family');
+  assert.equal(parsed[0].passengers.length, 2);
+  assert.equal(parsed[0].passengers[1].seatNumber, '03B');
+});
+
+test('formatWhatsappPhone normalizes Saudi local numbers', () => {
+  assert.equal(formatWhatsappPhone('0504150373'), '966504150373');
+  assert.equal(formatWhatsappPhone('+966 50 415 0373'), '966504150373');
+});

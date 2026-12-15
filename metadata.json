@@ -1,0 +1,6 @@
+{
+  "name": "ABU ASMA | أبو أسماء — Umrah & Ziyarah",
+  "description": "Luxury Umrah & Ziyarah pilgrimage booking, coach seat selection, digital boarding pass, companion guide, and organiser studio operated by مؤسسة ماسة الأعمال للتجارة in Riyadh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
