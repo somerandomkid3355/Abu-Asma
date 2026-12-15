@@ -48,11 +48,14 @@ export const EditableText: React.FC<EditableTextProps> = ({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') commit();
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commit();
+              }
               if (e.key === 'Escape') setEditing(false);
             }}
             autoFocus
-            className="min-w-[160px] rounded-lg border border-[#B8924A] bg-white dark:bg-[#041410] px-2.5 py-1 text-sm text-[#082920] dark:text-[#F5F1E6] focus:outline-none"
+            className="min-w-[140px] rounded-lg border border-[#B8924A] bg-white dark:bg-[#041410] px-2.5 py-1 text-sm text-[#082920] dark:text-[#F5F1E6] focus:outline-none"
           />
         )}
         <button
@@ -84,15 +87,16 @@ export const EditableText: React.FC<EditableTextProps> = ({
   return (
     <Tag
       onClick={(e: React.MouseEvent) => {
+        e.preventDefault();
         e.stopPropagation();
         setDraft(currentValue);
         setEditing(true);
       }}
       title="Click to edit inline"
-      className={`${className} group/edit cursor-pointer rounded-md outline-dashed outline-1 outline-[#B8924A]/50 hover:outline-[#B8924A] hover:bg-[#B8924A]/10 px-1 -mx-1 transition`}
+      className={`${className} group/edit cursor-pointer rounded-md outline-dashed outline-1 outline-[#B8924A]/45 hover:outline-[#B8924A] hover:bg-[#B8924A]/10 px-1 -mx-1 transition`}
     >
       {currentValue}
-      <Pencil className="inline-block ms-1.5 h-3 w-3 opacity-60 group-hover/edit:opacity-100 text-[#B8924A] dark:text-[#DFC082]" />
+      <Pencil className="inline-block ms-1 h-3 w-3 opacity-55 group-hover/edit:opacity-100 text-[#B8924A] dark:text-[#DFC082]" />
     </Tag>
   );
 };

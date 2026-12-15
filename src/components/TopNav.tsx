@@ -11,6 +11,7 @@ import {
   Lock,
   ArrowLeftRight,
   Globe,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BRAND_LOGO_URL } from '../data/seedData';
@@ -37,10 +38,12 @@ export const TopNav: React.FC = () => {
     lockDev,
     registerLogoTap,
     setShowInstallModal,
+    getImage,
     showToast,
   } = useApp();
 
   const { isInstallable, isInstalled, install } = usePWAInstall();
+  const brandLogoSrc = getImage('brand-logo', BRAND_LOGO_URL);
 
   const handleInstallClick = async () => {
     if (isInstallable) {
@@ -54,39 +57,40 @@ export const TopNav: React.FC = () => {
   };
 
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
-    { id: 'journeys', label: t.nav.journeys, icon: <Compass className="h-5 w-5" /> },
-    { id: 'tickets', label: t.nav.tickets, icon: <Ticket className="h-5 w-5" /> },
-    { id: 'guide', label: t.nav.guide, icon: <BookOpen className="h-5 w-5" /> },
-    { id: 'account', label: t.nav.account, icon: <User className="h-5 w-5" /> },
-    { id: 'dev', label: t.nav.dev, icon: <ShieldCheck className="h-5 w-5" /> },
+    { id: 'journeys', label: t.nav.journeys, icon: <Compass className="h-[18px] w-[18px]" /> },
+    { id: 'dining', label: t.nav.dining, icon: <UtensilsCrossed className="h-[18px] w-[18px]" /> },
+    { id: 'tickets', label: t.nav.tickets, icon: <Ticket className="h-[18px] w-[18px]" /> },
+    { id: 'guide', label: t.nav.guide, icon: <BookOpen className="h-[18px] w-[18px]" /> },
+    { id: 'account', label: t.nav.account, icon: <User className="h-[18px] w-[18px]" /> },
+    { id: 'dev', label: t.nav.dev, icon: <ShieldCheck className="h-[18px] w-[18px]" /> },
   ];
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[#082920]/10 dark:border-[#DFC082]/15 bg-[#F6F2E7]/95 dark:bg-[#041410]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 h-16 sm:h-[72px]">
-          {/* Brand Logo + Wordmark */}
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-16 sm:h-[72px]">
+          {/* Brand Logo + Full Wordmark (Never Truncates in any language) */}
           <button
             type="button"
             onClick={registerLogoTap}
             aria-label="ABU ASMA Brand Logo"
-            className="flex items-center gap-2 sm:gap-3 min-w-0 shrink text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8924A] rounded-lg"
+            className="flex items-center gap-2 sm:gap-2.5 shrink-0 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8924A] rounded-lg"
           >
             <img
-              src={BRAND_LOGO_URL}
+              src={brandLogoSrc}
               alt="ABU ASMA | أبو أسماء Official Logo"
               referrerPolicy="no-referrer"
-              className="h-10 w-10 sm:h-[46px] sm:w-[46px] shrink-0 object-contain rounded-lg border border-[#B8924A]/25 bg-[#F6F2E7]"
+              className="h-9 w-9 sm:h-[44px] sm:w-[44px] shrink-0 object-contain rounded-lg border border-[#B8924A]/25 bg-[#F6F2E7]"
             />
-            <span className="font-display text-base sm:text-xl font-bold tracking-wide text-[#082920] dark:text-[#F5F1E6] whitespace-nowrap truncate">
+            <span className="font-display text-[15px] sm:text-lg lg:text-xl font-bold tracking-wide text-[#082920] dark:text-[#F5F1E6] whitespace-nowrap shrink-0">
               ABU ASMA <span className="text-[#B8924A] dark:text-[#DFC082]">| أبو أسماء</span>
             </span>
           </button>
 
-          {/* Desktop 5-Tab Navigation */}
+          {/* Desktop 6-Tab Navigation */}
           <nav
             aria-label="Main navigation"
-            className="hidden min-[860px]:flex items-center gap-5 lg:gap-7"
+            className="hidden min-[960px]:flex items-center gap-3.5 lg:gap-5"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -95,7 +99,7 @@ export const TopNav: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 luxury-transition ${
+                  className={`relative py-2 text-[13px] lg:text-sm font-medium whitespace-nowrap shrink-0 luxury-transition ${
                     isActive
                       ? 'text-[#082920] dark:text-[#DFC082] font-semibold'
                       : 'text-[#5C6B66] dark:text-[#A9BDB5] hover:text-[#082920] dark:hover:text-[#F5F1E6]'
@@ -116,7 +120,7 @@ export const TopNav: React.FC = () => {
             <div
               role="group"
               aria-label="Language switcher"
-              className="hidden sm:flex items-center rounded-lg border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#EDE6D5]/70 dark:bg-[#0B261E] p-0.5"
+              className="hidden sm:flex items-center rounded-lg border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#EDE6D5]/70 dark:bg-[#0B261E] p-0.5 shrink-0"
             >
               {LANG_OPTIONS.map((opt) => (
                 <button
@@ -142,7 +146,7 @@ export const TopNav: React.FC = () => {
                 setLang(order[(order.indexOf(lang) + 1) % order.length]);
               }}
               aria-label="Switch language"
-              className="sm:hidden inline-flex items-center gap-1 rounded-lg border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#EDE6D5]/70 dark:bg-[#0B261E] px-2 h-9 text-[11px] font-semibold text-[#082920] dark:text-[#F5F1E6]"
+              className="sm:hidden inline-flex items-center gap-1 rounded-lg border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#EDE6D5]/70 dark:bg-[#0B261E] px-2 h-9 text-[11px] font-semibold text-[#082920] dark:text-[#F5F1E6] whitespace-nowrap shrink-0"
             >
               <Globe className="h-3.5 w-3.5 text-[#B8924A] dark:text-[#DFC082]" />
               <span>{t.langName}</span>
@@ -164,10 +168,10 @@ export const TopNav: React.FC = () => {
                 type="button"
                 onClick={handleInstallClick}
                 aria-label={t.actions.installApp}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B8924A] dark:bg-[#DFC082] px-2.5 sm:px-4 h-9 sm:h-10 text-xs sm:text-sm font-semibold text-[#FFFFFF] dark:text-[#041410] hover:opacity-95 shadow-xs whitespace-nowrap shrink-0 luxury-transition"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B8924A] dark:bg-[#DFC082] px-2.5 sm:px-3.5 h-9 sm:h-10 text-xs sm:text-sm font-semibold text-[#FFFFFF] dark:text-[#041410] hover:opacity-95 shadow-xs whitespace-nowrap shrink-0 luxury-transition"
               >
                 <Download className="h-4 w-4" />
-                <span className="hidden sm:inline">{t.actions.installApp}</span>
+                <span className="hidden lg:inline">{t.actions.installApp}</span>
               </button>
             )}
           </div>
@@ -176,12 +180,12 @@ export const TopNav: React.FC = () => {
         {/* Persistent Dev Mode Floating Control Strip */}
         {devUnlocked && (
           <div className="border-t border-[#B8924A]/30 bg-[#082920] text-[#F6F2E7] dark:bg-[#0B261E] dark:border-[#DFC082]/30">
-            <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2">
+            <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 py-2">
               <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#DFC082]" />
-                <span>Live Edit Active — Click any text on any screen to edit</span>
+                <span className="inline-block h-2 w-2 rounded-full bg-[#DFC082] shrink-0" />
+                <span>{t.sections.liveEditBar}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab(activeTab === 'dev' ? 'journeys' : 'dev')}
@@ -204,12 +208,12 @@ export const TopNav: React.FC = () => {
         )}
       </header>
 
-      {/* Mobile Glassmorphic 5-Tab Bottom Navigation (< 860px) */}
+      {/* Mobile Glassmorphic 6-Tab Bottom Navigation (< 960px) */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="mobile-bottom-nav min-[860px]:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#FFFFFF]/90 dark:bg-[#0B261E]/92 backdrop-blur-lg shadow-lg"
+        className="mobile-bottom-nav min-[960px]:hidden fixed bottom-2 inset-x-2 z-40 rounded-2xl border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#FFFFFF]/95 dark:bg-[#0B261E]/95 backdrop-blur-lg shadow-lg"
       >
-        <div className="grid grid-cols-5 items-center h-16 px-1">
+        <div className="grid grid-cols-6 items-center min-h-[64px] py-1.5 px-1">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -217,14 +221,14 @@ export const TopNav: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center min-h-[44px] rounded-xl luxury-transition ${
+                className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-xl luxury-transition ${
                   isActive
                     ? 'text-[#082920] dark:text-[#DFC082] font-semibold'
                     : 'text-[#5C6B66] dark:text-[#A9BDB5]'
                 }`}
               >
                 <span className={isActive ? 'scale-105' : ''}>{item.icon}</span>
-                <span className="mt-1 text-[11px] leading-none truncate max-w-[64px]">
+                <span className="mt-1 text-[10.5px] leading-[1.25] truncate max-w-[56px]">
                   {item.label}
                 </span>
               </button>

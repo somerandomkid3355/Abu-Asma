@@ -1,19 +1,18 @@
 import React from 'react';
 import {
-  MapPin,
   AlertTriangle,
-  Clock,
-  Bus,
+  ArrowRight,
+  BookOpen,
   Building2,
+  CheckCircle2,
+  Clock,
+  MessageCircle,
+  Phone,
   ShieldAlert,
   Utensils,
-  Phone,
-  MessageCircle,
-  ArrowRight,
-  ExternalLink,
-  CheckCircle2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { AYAH_OF_THE_DAY } from '../data/islamicData';
 import {
   BRAND_LOGO_URL,
   HEALTH_REMINDERS,
@@ -22,18 +21,16 @@ import {
   OFFICIAL_GUIDELINES,
 } from '../data/seedData';
 import { formatWhatsappPhone } from '../utils/calculations';
+import { CustomTilesSection, EditableImage, EditableLocation } from './EditableElements';
 import { EditableText } from './EditableText';
+import { ReviewsSection } from './ReviewsSection';
 
 export const JourneysView: React.FC = () => {
-  const { t, trips, meals, openBookingModal, settings, getText } = useApp();
+  const { lang, t, trips, meals, openBookingModal, settings, setActiveTab } = useApp();
 
   const heroTrip = trips.find((tr) => tr.isHero) ?? trips[0];
   const otherTrips = trips.filter((tr) => tr.id !== heroTrip.id);
   const waHref = `https://wa.me/${formatWhatsappPhone(settings.organiserWhatsapp)}`;
-
-  const departureMasjidUrl = getText('map-pin-masjid', MAP_PINS.departureMasjid);
-  const busBoardingUrl = getText('map-pin-boarding', MAP_PINS.busBoarding);
-  const officialParkingUrl = getText('map-pin-parking', MAP_PINS.officialParking);
 
   return (
     <div className="space-y-9 sm:space-y-12 pb-12">
@@ -58,7 +55,7 @@ export const JourneysView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="rounded-2xl bg-[#F6F2E7] dark:bg-[#071D17] p-4 space-y-1">
                 <p className="text-xs font-medium text-[#5C6B66] dark:text-[#A9BDB5]">
-                  Makkah Stay
+                  <EditableText id="label-makkah-stay" defaultValue={t.sections.makkahStay} />
                 </p>
                 <p className="text-sm font-semibold text-[#082920] dark:text-[#F5F1E6]">
                   <EditableText
@@ -69,7 +66,7 @@ export const JourneysView: React.FC = () => {
               </div>
               <div className="rounded-2xl bg-[#F6F2E7] dark:bg-[#071D17] p-4 space-y-1">
                 <p className="text-xs font-medium text-[#5C6B66] dark:text-[#A9BDB5]">
-                  Madinah &amp; Coach
+                  <EditableText id="label-madinah-coach" defaultValue={t.sections.madinahCoach} />
                 </p>
                 <p className="text-sm font-semibold text-[#082920] dark:text-[#F5F1E6]">
                   <EditableText
@@ -83,7 +80,7 @@ export const JourneysView: React.FC = () => {
             {/* Room Tier Cards */}
             <div className="space-y-2.5 pt-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#5C6B66] dark:text-[#A9BDB5]">
-                Accommodation Tiers (Per Pilgrim)
+                <EditableText id="label-room-tiers" defaultValue={t.sections.accommodationTiers} />
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {heroTrip.roomTiers.map((tier) => (
@@ -116,11 +113,17 @@ export const JourneysView: React.FC = () => {
               </span>
               <span className="mx-2" aria-hidden="true">·</span>
               <span>
-                <EditableText id={`trip-dep-${heroTrip.id}`} defaultValue={`Departs ${heroTrip.departureTime}`} />
+                <EditableText
+                  id={`trip-dep-${heroTrip.id}`}
+                  defaultValue={`Departs ${heroTrip.departureTime}`}
+                />
               </span>
               <span className="mx-2" aria-hidden="true">·</span>
               <span>
-                <EditableText id={`trip-ret-${heroTrip.id}`} defaultValue={`Return ${heroTrip.returnTime}`} />
+                <EditableText
+                  id={`trip-ret-${heroTrip.id}`}
+                  defaultValue={`Return ${heroTrip.returnTime}`}
+                />
               </span>
             </div>
             <button
@@ -134,97 +137,133 @@ export const JourneysView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Dual Visual Showcase */}
+        {/* Right: Dual Visual Showcase (All Photos Inline-Editable) */}
         <div className="lg:col-span-5 grid grid-cols-1 gap-4">
           <div className="relative min-h-[250px] lg:h-full rounded-3xl overflow-hidden border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#082920]">
-            <img
-              src={heroTrip.imageUrl}
+            <EditableImage
+              id="img-hero-haram"
+              defaultSrc={heroTrip.imageUrl}
               alt="Masjid al-Haram in Makkah at twilight"
-              referrerPolicy="no-referrer"
+              wrapperClassName="h-full w-full"
               className="h-full w-full object-cover"
+              fallbackTitle="Al-Masjid al-Haram · Makkah"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#041410]/85 via-[#041410]/25 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041410]/85 via-[#041410]/25 to-transparent" />
             <div className="absolute bottom-0 inset-x-0 p-6 text-[#F5F1E6]">
               <p className="text-xs font-medium text-[#DFC082]">
-                Al-Masjid al-Haram · Makkah Al-Mukarramah
+                <EditableText
+                  id="hero-photo-eyebrow"
+                  defaultValue="Al-Masjid al-Haram · Makkah Al-Mukarramah"
+                />
               </p>
               <p className="mt-1 font-display text-2xl font-bold">
-                24/7 Private AC Haram Shuttle
+                <EditableText
+                  id="hero-photo-title"
+                  defaultValue="24/7 Private AC Haram Shuttle"
+                />
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="relative h-44 rounded-2xl overflow-hidden border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#082920]">
-              <img
-                src={IMAGES.makkahSuite}
+              <EditableImage
+                id="img-makkah-suite"
+                defaultSrc={IMAGES.makkahSuite}
                 alt="Luxury Makkah Hotel Suite"
-                referrerPolicy="no-referrer"
+                wrapperClassName="h-full w-full"
                 className="h-full w-full object-cover"
+                fallbackTitle="Le Méridien Towers & Saja"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#041410]/80 via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041410]/80 via-transparent to-transparent" />
               <p className="absolute bottom-3 inset-x-3 text-xs font-semibold text-[#F5F1E6]">
-                Le Méridien Towers &amp; Saja
+                <EditableText
+                  id="caption-makkah-suite"
+                  defaultValue="Le Méridien Towers & Saja"
+                />
               </p>
             </div>
             <div className="relative h-44 rounded-2xl overflow-hidden border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#082920]">
-              <img
-                src={IMAGES.vipCoach}
+              <EditableImage
+                id="img-vip-coach"
+                defaultSrc={IMAGES.vipCoach}
                 alt="VIP 2026 Pilgrimage Coach"
-                referrerPolicy="no-referrer"
+                wrapperClassName="h-full w-full"
                 className="h-full w-full object-cover"
+                fallbackTitle="VIP 2026 Touring Coach"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#041410]/80 via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041410]/80 via-transparent to-transparent" />
               <p className="absolute bottom-3 inset-x-3 text-xs font-semibold text-[#F5F1E6]">
-                VIP 2026 Touring Coach
+                <EditableText id="caption-vip-coach" defaultValue="VIP 2026 Touring Coach" />
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Riyadh Departure, Parking Warning & Schedule */}
+      {/* Ayah of the Day Spiritual Banner */}
+      <section className="rounded-3xl border border-[#B8924A]/35 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+        <div className="space-y-2 max-w-3xl">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B8924A] dark:text-[#DFC082]">
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>
+              <EditableText
+                id="ayah-day-label"
+                defaultValue={`${t.superApp.ayahTitle} · ${AYAH_OF_THE_DAY.surahRef}`}
+              />
+            </span>
+          </p>
+          <p
+            dir="rtl"
+            className="font-arabic text-2xl sm:text-3xl text-[#082920] dark:text-[#F5F1E6]"
+          >
+            {AYAH_OF_THE_DAY.arabic}
+          </p>
+          <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5]">
+            <EditableText
+              id={`ayah-day-tr-${lang}`}
+              defaultValue={AYAH_OF_THE_DAY.translations[lang]}
+            />
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('guide')}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#B8924A] bg-[#F6F2E7] dark:bg-[#071D17] px-5 py-3 text-xs sm:text-sm font-semibold text-[#082920] dark:text-[#DFC082] hover:bg-[#B8924A]/15 whitespace-nowrap shrink-0 self-start lg:self-center"
+        >
+          <BookOpen className="h-4 w-4 text-[#B8924A] dark:text-[#DFC082]" />
+          <span>{t.actions.openQuranReader}</span>
+        </button>
+      </section>
+
+      <CustomTilesSection sectionId="journeys" />
+
+      {/* 2. ONE Authoritative Departure & Parking Guide Card (Zero Duplicate Pins) */}
       <section className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 sm:p-8 space-y-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div className="space-y-1.5 max-w-2xl">
             <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
-              Al Furqan Mosque near Chinese Park · Ar Rabwah, Riyadh
+              <EditableText
+                id="departure-eyebrow"
+                defaultValue={t.sections.departureEyebrow}
+              />
             </p>
-            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
               <EditableText id="sec-departure-title" defaultValue={t.sections.departureTitle} />
             </h2>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <a
-              href={departureMasjidUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#082920] dark:bg-[#DFC082] px-4 py-2.5 text-xs font-semibold text-[#F6F2E7] dark:text-[#041410] hover:opacity-95"
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              Al Furqan Mosque Pin
-              <ExternalLink className="h-3 w-3" />
-            </a>
-            <a
-              href={busBoardingUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/30 px-4 py-2.5 text-xs font-semibold text-[#082920] dark:text-[#F5F1E6] hover:border-[#B8924A]"
-            >
-              <Bus className="h-3.5 w-3.5 text-[#B8924A] dark:text-[#DFC082]" />
-              Bus Boarding Pin
-              <ExternalLink className="h-3 w-3" />
-            </a>
-            <a
-              href={officialParkingUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8924A] px-4 py-2.5 text-xs font-semibold text-[#B8924A] dark:text-[#DFC082] hover:bg-[#B8924A]/10"
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              Official Parking Pin
-              <ExternalLink className="h-3 w-3" />
-            </a>
+
+          <div className="rounded-2xl border border-[#B8924A]/35 bg-[#F6F2E7] dark:bg-[#071D17] p-4 sm:min-w-[340px]">
+            <EditableLocation
+              id="official-departure-location"
+              defaultLocation={{
+                name: 'Al Furqan Mosque near Chinese Park, Ar Rabwah, Riyadh',
+                note: 'Do not park directly in front of Al Furqan Mosque or residential entrances; use surrounding open streets.',
+                mapsUrl: MAP_PINS.departureMasjid,
+              }}
+              buttonLabel={t.actions.openMapPin}
+            />
           </div>
         </div>
 
@@ -232,17 +271,21 @@ export const JourneysView: React.FC = () => {
         <div className="flex items-start gap-3.5 rounded-2xl border border-amber-600/35 bg-amber-50/90 dark:bg-amber-950/30 p-4 sm:p-5 text-amber-950 dark:text-amber-200">
           <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <p className="text-sm sm:text-base font-semibold">
-            <EditableText id="parking-warning-banner" defaultValue={t.sections.parkingWarning} />
+            <EditableText
+              id="parking-warning-banner"
+              defaultValue={t.sections.parkingWarning}
+              multiline
+            />
           </p>
         </div>
 
         {/* Schedule Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
-            { label: 'Coach Arrives', val: '02:45 PM', id: 'sched-arrives' },
-            { label: 'Report by Asr Adhan', val: '03:00 PM', id: 'sched-report' },
-            { label: 'Latest Departure', val: '03:45 PM', id: 'sched-depart' },
-            { label: 'Expected Return', val: 'Sunday 8:00 AM In Sha Allah', id: 'sched-return' },
+            { label: t.sections.coachArrives, val: '02:45 PM', id: 'sched-arrives', lid: 'label-sched-arrives' },
+            { label: t.sections.reportAsr, val: '03:00 PM', id: 'sched-report', lid: 'label-sched-report' },
+            { label: t.sections.latestDeparture, val: '03:45 PM', id: 'sched-depart', lid: 'label-sched-depart' },
+            { label: t.sections.expectedReturn, val: 'Sunday 8:00 AM In Sha Allah', id: 'sched-return', lid: 'label-sched-return' },
           ].map((slot) => (
             <div
               key={slot.id}
@@ -250,7 +293,7 @@ export const JourneysView: React.FC = () => {
             >
               <p className="inline-flex items-center gap-1.5 text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
                 <Clock className="h-3.5 w-3.5 text-[#B8924A] dark:text-[#DFC082]" />
-                {slot.label}
+                <EditableText id={slot.lid} defaultValue={slot.label} />
               </p>
               <p className="mt-1.5 text-sm sm:text-base font-bold tabular-nums text-[#082920] dark:text-[#F5F1E6]">
                 <EditableText id={slot.id} defaultValue={slot.val} />
@@ -307,15 +350,24 @@ export const JourneysView: React.FC = () => {
               <div className="rounded-2xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#EDE6D5]/70 dark:bg-[#071D17] p-5 space-y-2">
                 <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#082920] dark:text-[#DFC082]">
                   <Building2 className="h-4 w-4" />
-                  Verified Haram Hotels &amp; Shuttles
+                  <EditableText
+                    id="verified-hotels-title"
+                    defaultValue="Verified Haram Hotels & Shuttles"
+                  />
                 </p>
                 <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5]">
-                  Makkah: Le Méridien Towers Makkah / Saja Makkah (24/7 private AC Haram shuttle). Madeenah: Madinah Markazia Hotel steps from Masjid an-Nabawi gates.
+                  <EditableText
+                    id="verified-hotels-desc"
+                    defaultValue="Makkah: Le Méridien Towers Makkah / Saja Makkah (24/7 private AC Haram shuttle). Madeenah: Madinah Markazia Hotel steps from Masjid an-Nabawi gates."
+                    multiline
+                  />
                 </p>
               </div>
             )}
           </div>
         </div>
+
+        <CustomTilesSection sectionId="departure" />
       </section>
 
       {/* 3. Additional Upcoming Trips */}
@@ -323,7 +375,10 @@ export const JourneysView: React.FC = () => {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
-              2026–2027 Riyadh Departure Calendar
+              <EditableText
+                id="calendar-eyebrow"
+                defaultValue="2026–2027 Riyadh Departure Calendar"
+              />
             </p>
             <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
               <EditableText id="other-trips-title" defaultValue={t.sections.otherTripsTitle} />
@@ -339,13 +394,15 @@ export const JourneysView: React.FC = () => {
             >
               <div>
                 <div className="relative h-48 overflow-hidden bg-[#082920]">
-                  <img
-                    src={trip.imageUrl}
+                  <EditableImage
+                    id={`img-trip-${trip.id}`}
+                    defaultSrc={trip.imageUrl}
                     alt={trip.title}
-                    referrerPolicy="no-referrer"
+                    wrapperClassName="h-full w-full"
                     className="h-full w-full object-cover"
+                    fallbackTitle={trip.title}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#041410]/75 via-transparent to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041410]/75 via-transparent to-transparent" />
                   <p className="absolute bottom-3 left-4 text-xs font-medium text-[#DFC082]">
                     <EditableText id={`trip-date-${trip.id}`} defaultValue={trip.dateLabel} />
                   </p>
@@ -358,14 +415,22 @@ export const JourneysView: React.FC = () => {
                     <EditableText id={`trip-sub-${trip.id}`} defaultValue={trip.subtitle} />
                   </p>
                   <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
-                    {trip.makkahHotel} · {trip.madinahHotel}
+                    <EditableText
+                      id={`trip-hotels-${trip.id}`}
+                      defaultValue={`${trip.makkahHotel} · ${trip.madinahHotel}`}
+                    />
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-3 border-t border-[#082920]/10 dark:border-[#DFC082]/15 px-6 py-4">
                 <div>
-                  <span className="block text-xs text-[#5C6B66] dark:text-[#A9BDB5]">Starting from</span>
+                  <span className="block text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
+                    <EditableText
+                      id={`label-starting-from-${trip.id}`}
+                      defaultValue={t.sections.startingFrom}
+                    />
+                  </span>
                   <span className="font-display text-2xl font-bold tabular-nums text-[#B8924A] dark:text-[#DFC082]">
                     <EditableText
                       id={`trip-price-${trip.id}`}
@@ -392,19 +457,31 @@ export const JourneysView: React.FC = () => {
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
               <Utensils className="h-3.5 w-3.5" />
-              Makkah &amp; Madeenah · Fresh Group Catering
+              <EditableText
+                id="dining-catering-eyebrow"
+                defaultValue="Makkah & Madeenah · Fresh Group Catering"
+              />
             </p>
             <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
               <EditableText id="dining-title" defaultValue={t.sections.diningTitle} />
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => openBookingModal(heroTrip.id)}
-            className="rounded-xl border border-[#B8924A] px-4 py-2 text-xs font-semibold text-[#B8924A] dark:text-[#DFC082] hover:bg-[#B8924A]/10"
-          >
-            Select Meals During Booking
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('dining')}
+              className="rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 px-4 py-2 text-xs font-semibold text-[#082920] dark:text-[#F5F1E6]"
+            >
+              {t.actions.openDiningHub}
+            </button>
+            <button
+              type="button"
+              onClick={() => openBookingModal(heroTrip.id)}
+              className="rounded-xl border border-[#B8924A] px-4 py-2 text-xs font-semibold text-[#B8924A] dark:text-[#DFC082] hover:bg-[#B8924A]/10"
+            >
+              {t.actions.selectMealsBooking}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
@@ -415,39 +492,47 @@ export const JourneysView: React.FC = () => {
             >
               <div>
                 <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
-                  {meal.dayLabel} · {meal.city}
+                  <EditableText id={`meal-day-${meal.id}`} defaultValue={`${meal.dayLabel} · ${meal.city}`} />
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[#082920] dark:text-[#F5F1E6]">
                   <EditableText id={`meal-name-${meal.id}`} defaultValue={meal.name} />
                 </p>
               </div>
               <p className="mt-3 font-display text-xl font-bold tabular-nums text-[#B8924A] dark:text-[#DFC082]">
-                {meal.price} SAR
+                <EditableText id={`meal-price-${meal.id}`} defaultValue={`${meal.price} SAR`} />
               </p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* 5. Official Operator Footer */}
+      {/* 5. Verified Pilgrim Family Reviews Wall */}
+      <ReviewsSection />
+
+      {/* 6. Official Operator Footer */}
       <footer className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#EDE6D5]/70 dark:bg-[#071D17] p-6 sm:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <img
-              src={BRAND_LOGO_URL}
+            <EditableImage
+              id="brand-logo"
+              defaultSrc={BRAND_LOGO_URL}
               alt="ABU ASMA Official Seal"
-              referrerPolicy="no-referrer"
+              wrapperClassName="shrink-0"
               className="h-16 w-16 rounded-2xl object-contain border border-[#B8924A]/30 bg-[#F6F2E7]"
+              fallbackTitle="ABU ASMA"
             />
             <div>
               <p className="font-display text-xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-                ABU ASMA | أبو أسماء
+                <EditableText id="footer-brand-title" defaultValue="ABU ASMA | أبو أسماء" />
               </p>
               <p className="text-sm font-medium text-[#5C6B66] dark:text-[#A9BDB5]">
                 <EditableText id="operator-footer-text" defaultValue={t.sections.operatorFooter} />
               </p>
               <p className="mt-1 text-xs text-[#5C6B66] dark:text-[#A9BDB5] tabular-nums">
-                SNB Bank: {settings.bankAccountName} · IBAN: {settings.bankIban}
+                <EditableText
+                  id="footer-bank-line"
+                  defaultValue={`SNB Bank: ${settings.bankAccountName} · IBAN: ${settings.bankIban}`}
+                />
               </p>
             </div>
           </div>

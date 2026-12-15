@@ -361,3 +361,55 @@ export function formatWhatsappPhone(raw: string): string {
   }
   return digits;
 }
+
+export function calculateQiblaBearing(latDeg: number, lonDeg: number): number {
+  const KAABA_LAT = (21.422487 * Math.PI) / 180;
+  const KAABA_LON = (39.826206 * Math.PI) / 180;
+  const lat = (latDeg * Math.PI) / 180;
+  const lon = (lonDeg * Math.PI) / 180;
+  const dLon = KAABA_LON - lon;
+
+  const y = Math.sin(dLon) * Math.cos(KAABA_LAT);
+  const x =
+    Math.cos(lat) * Math.sin(KAABA_LAT) -
+    Math.sin(lat) * Math.cos(KAABA_LAT) * Math.cos(dLon);
+  const brng = (Math.atan2(y, x) * 180) / Math.PI;
+  return Math.round(((brng % 360) + 360) % 360);
+}
+
+export function parseTimeToMinutes(timeStr: string): number {
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return 0;
+  let hours = Number(match[1]);
+  const mins = Number(match[2]);
+  const meridiem = match[3]?.toUpperCase();
+  if (meridiem === 'PM' && hours < 12) hours += 12;
+  if (meridiem === 'AM' && hours === 12) hours = 0;
+  return hours * 60 + mins;
+}
+
+export function getNextPrayerCountdown(
+  nowMinutes: number,
+  schedule: Array<{ name: string; timeStr: string }>
+): { nextName: string; nextTime: string; minutesRemaining: number } {
+  const parsed = schedule.map((s) => ({
+    name: s.name,
+    timeStr: s.timeStr,
+    mins: parseTimeToMinutes(s.timeStr),
+  }));
+  const upcoming = parsed.find((p) => p.mins > nowMinutes);
+  if (upcoming) {
+    return {
+      nextName: upcoming.name,
+      nextTime: upcoming.timeStr,
+      minutesRemaining: upcoming.mins - nowMinutes,
+    };
+  }
+  const firstTomorrow = parsed[0] ?? { name: 'Fajr', timeStr: '05:38 AM', mins: 338 };
+  return {
+    nextName: firstTomorrow.name,
+    nextTime: firstTomorrow.timeStr,
+    minutesRemaining: 24 * 60 - nowMinutes + firstTomorrow.mins,
+  };
+}
+

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { INITIAL_REVIEWS } from '../data/islamicData';
 import {
   INITIAL_BOOKINGS,
   INITIAL_HOTEL_REQUEST,
@@ -12,10 +13,14 @@ import type {
   AppSettings,
   Booking,
   BookingStatus,
+  CustomTile,
   DevSubTab,
+  EditableLocationData,
+  EditableQRData,
   HotelRequestState,
   Language,
   MealItem,
+  PilgrimReview,
   SeatChangeRequestItem,
   TabId,
   ThemeMode,
@@ -28,6 +33,11 @@ const STORAGE_KEYS = {
   theme: 'abuasma_theme_v1',
   devUnlocked: 'abuasma_dev_unlocked_v1',
   editableTexts: 'abuasma_editable_texts_v1',
+  editableImages: 'abuasma_editable_images_v1',
+  editableLocations: 'abuasma_editable_locations_v1',
+  editableQRs: 'abuasma_editable_qrs_v1',
+  customTiles: 'abuasma_custom_tiles_v1',
+  reviews: 'abuasma_reviews_v1',
   trips: 'abuasma_trips_v1',
   bookings: 'abuasma_bookings_v1',
   seatRequests: 'abuasma_seat_requests_v1',
@@ -69,6 +79,30 @@ interface AppContextValue {
   editableTexts: Record<string, string>;
   getText: (key: string, fallback: string) => string;
   setEditableText: (key: string, value: string) => void;
+
+  editableImages: Record<string, string>;
+  getImage: (key: string, fallback: string) => string;
+  setEditableImage: (key: string, value: string | null) => void;
+
+  editableLocations: Record<string, EditableLocationData>;
+  getLocation: (key: string, fallback: EditableLocationData) => EditableLocationData;
+  setEditableLocation: (key: string, value: EditableLocationData) => void;
+
+  editableQRs: Record<string, EditableQRData>;
+  getQR: (key: string, fallbackPayload: string) => EditableQRData;
+  setEditableQR: (key: string, value: EditableQRData | null) => void;
+
+  customTiles: Record<string, CustomTile[]>;
+  getCustomTiles: (sectionId: string) => CustomTile[];
+  addCustomTile: (sectionId: string, tile: Omit<CustomTile, 'id'>) => void;
+  updateCustomTile: (sectionId: string, tile: CustomTile) => void;
+  deleteCustomTile: (sectionId: string, tileId: string) => void;
+
+  reviews: PilgrimReview[];
+  addReview: (review: Omit<PilgrimReview, 'id' | 'createdAt'>) => void;
+
+  murshidOpen: boolean;
+  setMurshidOpen: (open: boolean) => void;
 
   trips: Trip[];
   meals: MealItem[];
@@ -130,6 +164,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [editableTexts, setEditableTexts] = useState<Record<string, string>>(() =>
     readStorage<Record<string, string>>(STORAGE_KEYS.editableTexts, {})
   );
+  const [editableImages, setEditableImages] = useState<Record<string, string>>(() =>
+    readStorage<Record<string, string>>(STORAGE_KEYS.editableImages, {})
+  );
+  const [editableLocations, setEditableLocations] = useState<Record<string, EditableLocationData>>(() =>
+    readStorage<Record<string, EditableLocationData>>(STORAGE_KEYS.editableLocations, {})
+  );
+  const [editableQRs, setEditableQRs] = useState<Record<string, EditableQRData>>(() =>
+    readStorage<Record<string, EditableQRData>>(STORAGE_KEYS.editableQRs, {})
+  );
+  const [customTiles, setCustomTiles] = useState<Record<string, CustomTile[]>>(() =>
+    readStorage<Record<string, CustomTile[]>>(STORAGE_KEYS.customTiles, {})
+  );
+  const [reviews, setReviews] = useState<PilgrimReview[]>(() =>
+    readStorage<PilgrimReview[]>(STORAGE_KEYS.reviews, INITIAL_REVIEWS)
+  );
+
   const [trips, setTrips] = useState<Trip[]>(() =>
     readStorage<Trip[]>(STORAGE_KEYS.trips, INITIAL_TRIPS)
   );
@@ -148,11 +198,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [bookingModalTripId, setBookingModalTripId] = useState<string | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [murshidOpen, setMurshidOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const t = TRANSLATIONS[lang];
 
-  // Sync HTML dir, lang, and dark class
   useEffect(() => {
     document.documentElement.dir = t.dir;
     document.documentElement.lang = lang;
@@ -176,7 +226,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [theme]);
 
-  // Persist core state
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.devUnlocked, devUnlocked ? 'true' : 'false');
@@ -192,6 +241,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ignore
     }
   }, [editableTexts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.editableImages, JSON.stringify(editableImages));
+    } catch {
+      // ignore
+    }
+  }, [editableImages]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.editableLocations, JSON.stringify(editableLocations));
+    } catch {
+      // ignore
+    }
+  }, [editableLocations]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.editableQRs, JSON.stringify(editableQRs));
+    } catch {
+      // ignore
+    }
+  }, [editableQRs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.customTiles, JSON.stringify(customTiles));
+    } catch {
+      // ignore
+    }
+  }, [customTiles]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.reviews, JSON.stringify(reviews));
+    } catch {
+      // ignore
+    }
+  }, [reviews]);
 
   useEffect(() => {
     try {
@@ -284,6 +373,79 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setEditableText = (key: string, value: string) => {
     setEditableTexts((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const getImage = (key: string, fallback: string) => {
+    return editableImages[key] || fallback;
+  };
+
+  const setEditableImage = (key: string, value: string | null) => {
+    setEditableImages((prev) => {
+      if (!value) {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: value };
+    });
+  };
+
+  const getLocation = (key: string, fallback: EditableLocationData): EditableLocationData => {
+    return editableLocations[key] ?? fallback;
+  };
+
+  const setEditableLocation = (key: string, value: EditableLocationData) => {
+    setEditableLocations((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const getQR = (key: string, fallbackPayload: string): EditableQRData => {
+    return editableQRs[key] ?? { payload: fallbackPayload };
+  };
+
+  const setEditableQR = (key: string, value: EditableQRData | null) => {
+    setEditableQRs((prev) => {
+      if (!value) {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: value };
+    });
+  };
+
+  const getCustomTiles = (sectionId: string): CustomTile[] => {
+    return customTiles[sectionId] ?? [];
+  };
+
+  const addCustomTile = (sectionId: string, tile: Omit<CustomTile, 'id'>) => {
+    const newTile: CustomTile = { ...tile, id: `tile-${Date.now()}` };
+    setCustomTiles((prev) => ({
+      ...prev,
+      [sectionId]: [...(prev[sectionId] ?? []), newTile],
+    }));
+  };
+
+  const updateCustomTile = (sectionId: string, tile: CustomTile) => {
+    setCustomTiles((prev) => ({
+      ...prev,
+      [sectionId]: (prev[sectionId] ?? []).map((item) => (item.id === tile.id ? tile : item)),
+    }));
+  };
+
+  const deleteCustomTile = (sectionId: string, tileId: string) => {
+    setCustomTiles((prev) => ({
+      ...prev,
+      [sectionId]: (prev[sectionId] ?? []).filter((item) => item.id !== tileId),
+    }));
+  };
+
+  const addReview = (review: Omit<PilgrimReview, 'id' | 'createdAt'>) => {
+    const entry: PilgrimReview = {
+      ...review,
+      id: `rev-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    setReviews((prev) => [entry, ...prev]);
   };
 
   const toggleTripMeal = (tripId: string, mealId: string) => {
@@ -387,9 +549,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const exportFullBackupJson = () => {
     return JSON.stringify(
       {
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         editableTexts,
+        editableImages,
+        editableLocations,
+        editableQRs,
+        customTiles,
+        reviews,
         trips,
         bookings,
         seatRequests,
@@ -405,12 +572,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const parsed = JSON.parse(jsonStr);
       if (parsed.editableTexts) setEditableTexts(parsed.editableTexts);
+      if (parsed.editableImages) setEditableImages(parsed.editableImages);
+      if (parsed.editableLocations) setEditableLocations(parsed.editableLocations);
+      if (parsed.editableQRs) setEditableQRs(parsed.editableQRs);
+      if (parsed.customTiles) setCustomTiles(parsed.customTiles);
+      if (Array.isArray(parsed.reviews)) setReviews(parsed.reviews);
       if (Array.isArray(parsed.trips)) setTrips(parsed.trips);
       if (Array.isArray(parsed.bookings)) setBookings(parsed.bookings);
       if (Array.isArray(parsed.seatRequests)) setSeatRequests(parsed.seatRequests);
       if (parsed.hotelRequest) setHotelRequest(parsed.hotelRequest);
       if (parsed.settings) setSettings(parsed.settings);
-      showToast('Backup restored successfully');
+      showToast('Full studio backup restored successfully');
       return true;
     } catch {
       return false;
@@ -439,6 +611,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         editableTexts,
         getText,
         setEditableText,
+        editableImages,
+        getImage,
+        setEditableImage,
+        editableLocations,
+        getLocation,
+        setEditableLocation,
+        editableQRs,
+        getQR,
+        setEditableQR,
+        customTiles,
+        getCustomTiles,
+        addCustomTile,
+        updateCustomTile,
+        deleteCustomTile,
+        reviews,
+        addReview,
+        murshidOpen,
+        setMurshidOpen,
         trips,
         meals: OFFICIAL_MEALS,
         toggleTripMeal,

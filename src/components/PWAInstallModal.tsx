@@ -147,7 +147,7 @@ export const PWABanner: React.FC = () => {
   };
 
   return (
-    <div className="pwa-banner hidden min-[860px]:flex fixed bottom-5 right-5 z-30 items-center gap-3 rounded-2xl border border-[#B8924A]/40 bg-[#FFFFFF]/95 dark:bg-[#0B261E]/95 backdrop-blur-md px-4 py-3 shadow-xl">
+    <div className="pwa-banner hidden min-[960px]:flex fixed bottom-5 right-5 z-30 items-center gap-3 rounded-2xl border border-[#B8924A]/40 bg-[#FFFFFF]/95 dark:bg-[#0B261E]/95 backdrop-blur-md px-4 py-3 shadow-xl">
       <img
         src={BRAND_LOGO_URL}
         alt="ABU ASMA Icon"

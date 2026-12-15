@@ -1,21 +1,22 @@
 import React from 'react';
 import {
-  Smartphone,
+  CheckCircle2,
+  Compass,
   Download,
   Globe,
-  Sun,
-  Moon,
-  MapPin,
-  Phone,
   MessageCircle,
+  Moon,
+  Phone,
   ShieldCheck,
-  CheckCircle2,
+  Smartphone,
+  Sun,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { BRAND_LOGO_URL, MAP_PINS } from '../data/seedData';
+import { BRAND_LOGO_URL } from '../data/seedData';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { Language } from '../types/app';
 import { formatWhatsappPhone } from '../utils/calculations';
+import { CustomTilesSection, EditableImage } from './EditableElements';
 import { EditableText } from './EditableText';
 
 const LANGS: Array<{ id: Language; label: string; sub: string }> = [
@@ -58,7 +59,10 @@ export const AccountView: React.FC = () => {
     <div className="space-y-8 pb-12">
       <div>
         <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
-          Device Installation · Language · Appearance · Riyadh Support
+          <EditableText
+            id="account-eyebrow"
+            defaultValue="Device Installation · Language · Appearance · Riyadh Support"
+          />
         </p>
         <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold text-[#082920] dark:text-[#F5F1E6]">
           <EditableText id="account-page-title" defaultValue={t.sections.accountTitle} />
@@ -69,18 +73,24 @@ export const AccountView: React.FC = () => {
       <section className="rounded-3xl border border-[#B8924A]/40 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
-            <img
-              src={BRAND_LOGO_URL}
+            <EditableImage
+              id="brand-logo"
+              defaultSrc={BRAND_LOGO_URL}
               alt="ABU ASMA App Icon"
-              referrerPolicy="no-referrer"
-              className="h-16 w-16 rounded-2xl object-contain border border-[#B8924A]/30 bg-[#F6F2E7] shrink-0"
+              wrapperClassName="shrink-0"
+              className="h-16 w-16 rounded-2xl object-contain border border-[#B8924A]/30 bg-[#F6F2E7]"
+              fallbackTitle="ABU ASMA"
             />
             <div className="space-y-1.5">
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-                Install App on Your Phone
+                <EditableText id="install-card-title" defaultValue="Install App on Your Phone" />
               </h2>
               <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5] max-w-xl">
-                Add ABU ASMA to your iPhone or Android home screen for offline boarding passes, the 7-lap Mosque Mode Tawaf counter, and instant trip alerts.
+                <EditableText
+                  id="install-card-desc"
+                  defaultValue="Add ABU ASMA to your iPhone or Android home screen for offline boarding passes, the 114-Surah Quran reader, Mosque Mode Tawaf counter, and instant trip alerts."
+                  multiline
+                />
               </p>
             </div>
           </div>
@@ -122,7 +132,7 @@ export const AccountView: React.FC = () => {
         <section className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 space-y-4 shadow-sm">
           <h3 className="inline-flex items-center gap-2 font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
             <Globe className="h-5 w-5 text-[#B8924A] dark:text-[#DFC082]" />
-            App Language
+            <EditableText id="account-lang-title" defaultValue="App Language" />
           </h3>
           <div className="grid grid-cols-2 gap-3">
             {LANGS.map((l) => (
@@ -145,7 +155,7 @@ export const AccountView: React.FC = () => {
 
         <section className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 space-y-4 shadow-sm">
           <h3 className="font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-            Appearance Theme
+            <EditableText id="account-theme-title" defaultValue="Appearance Theme" />
           </h3>
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -183,14 +193,17 @@ export const AccountView: React.FC = () => {
         </section>
       </div>
 
-      {/* Support, Riyadh Pins & Organiser Studio Entry */}
+      {/* Support & Organiser Studio Entry */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 space-y-4 shadow-sm">
           <h3 className="font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-            Organiser Direct Desk
+            <EditableText id="account-desk-title" defaultValue="Organiser Direct Desk" />
           </h3>
           <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5]">
-            {settings.organiserName} · {settings.bankAccountName}
+            <EditableText
+              id="account-desk-sub"
+              defaultValue={`${settings.organiserName} · ${settings.bankAccountName}`}
+            />
           </p>
           <div className="flex flex-wrap gap-3">
             <a
@@ -198,7 +211,7 @@ export const AccountView: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 px-4 py-2.5 text-xs font-semibold"
             >
               <Phone className="h-4 w-4 text-[#B8924A]" />
-              {settings.organiserWhatsapp}
+              <EditableText id="account-phone-text" defaultValue={settings.organiserWhatsapp} />
             </a>
             <a
               href={waHref}
@@ -209,15 +222,14 @@ export const AccountView: React.FC = () => {
               <MessageCircle className="h-4 w-4" />
               WhatsApp Desk
             </a>
-            <a
-              href={MAP_PINS.officialParking}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={() => setActiveTab('journeys')}
               className="inline-flex items-center gap-2 rounded-xl border border-[#B8924A] px-4 py-2.5 text-xs font-semibold text-[#B8924A] dark:text-[#DFC082]"
             >
-              <MapPin className="h-4 w-4" />
-              Official Parking Pin
-            </a>
+              <Compass className="h-4 w-4" />
+              Official Departure Pin (See Journeys)
+            </button>
           </div>
         </section>
 
@@ -225,11 +237,14 @@ export const AccountView: React.FC = () => {
           <div>
             <h3 className="inline-flex items-center gap-2 font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
               <ShieldCheck className="h-5 w-5 text-[#B8924A] dark:text-[#DFC082]" />
-              Organiser Operations Studio
+              <EditableText
+                id="account-studio-title"
+                defaultValue="Organiser Operations Studio"
+              />
             </h3>
             <p className="mt-1 text-sm text-[#5C6B66] dark:text-[#A9BDB5]">
               {devUnlocked
-                ? 'Studio is currently unlocked — live inline editing is active.'
+                ? 'Studio is currently unlocked — live inline editing of all texts, photos, QR codes, and map pins is active.'
                 : 'Manage pilgrim manifest, coach seat swaps, family food matrix, and hotel room requests.'}
             </p>
           </div>
@@ -242,6 +257,8 @@ export const AccountView: React.FC = () => {
           </button>
         </section>
       </div>
+
+      <CustomTilesSection sectionId="account" />
     </div>
   );
 };

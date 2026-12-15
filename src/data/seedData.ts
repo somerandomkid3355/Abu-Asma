@@ -548,12 +548,13 @@ export const IHRAM_ALLOWED = [
 ];
 
 export const DEFAULT_PACKING_ITEMS = [
-  { id: 'pk-1', label: 'Original Iqama / Passport & Nusuk Permit', checked: true },
-  { id: 'pk-2', label: '2 Sets of Ihram Towels + Safety Pin / Ihram Belt', checked: false },
+  { id: 'pk-1', label: 'Original Iqama / Passport & Printed Nusuk Permit', checked: true },
+  { id: 'pk-2', label: '2 Sets of Ihram Towels + Safety Pin / Money Ihram Belt', checked: false },
   { id: 'pk-3', label: 'Comfortable Open Sandals + Drawstring Shoe Bag', checked: false },
-  { id: 'pk-4', label: 'Unscented Soap, Lip Balm & Vaseline', checked: false },
-  { id: 'pk-5', label: 'Power Bank, Charging Cable & Small Prayer Mat', checked: false },
-  { id: 'pk-6', label: 'Surgical Masks, Personal Medications & Water Bottle', checked: false },
+  { id: 'pk-4', label: 'Unscented Soap, Lip Balm & Fragrance-Free Vaseline', checked: false },
+  { id: 'pk-5', label: 'Travel Kettle / Beverage Flask, Dry Masala & Home Snacks', checked: false },
+  { id: 'pk-6', label: 'Ladies Abayas, Breathable Hijabs, Non-Slip Socks & Small Prayer Mat', checked: false },
+  { id: 'pk-7', label: 'Power Bank, Saudi Type-G Adapter, Surgical Masks & Medications', checked: false },
 ];
 
 export const GUIDE_FAQS = [

@@ -220,10 +220,12 @@ export const DevStudioView: React.FC = () => {
       'Ref',
       'Family Name',
       'Mobile',
+      'Emergency Contact',
       'Room Tier',
-      'Travellers',
+      'Bed Pref',
+      'Travellers (Category / Nationality / Visa / ID)',
       'Seats',
-      'Flask',
+      'Flask / Bringing to Bus',
       'Status',
       'Total SAR',
       'Special Request',
@@ -232,14 +234,28 @@ export const DevStudioView: React.FC = () => {
     const rows = tripBookings.map((b) => {
       const total = calculateBookingPackageTotal(b, selectedTrip, meals).grandTotalSar;
       const tier = selectedTrip.roomTiers.find((r) => r.id === b.roomTierId)?.name ?? '';
+      const bringing = [
+        b.flaskContribution,
+        ...(b.bringingItems ?? []),
+        ...(b.bringingOther ? [b.bringingOther] : []),
+      ]
+        .filter((v) => v && v !== 'None')
+        .join(', ');
       return [
         b.bookingRef,
         b.familyHeadName,
         b.mobile,
+        b.emergencyContact ?? '',
         tier,
-        b.passengers.map((p) => `${p.fullName} (${p.gender})`).join(' | '),
+        b.bedPreference === 'Other' ? b.bedPreferenceOther || 'Other' : b.bedPreference ?? '',
+        b.passengers
+          .map(
+            (p) =>
+              `${p.fullName} (${p.category || p.gender}${p.nationality ? ', ' + p.nationality : ''}${p.visaType ? ', ' + p.visaType : ''}${p.idOrIqama ? ', ID:' + p.idOrIqama : ''})`
+          )
+          .join(' | '),
         b.passengers.map((p) => p.seatNumber).join(' '),
-        b.flaskContribution,
+        bringing || 'None',
         b.status,
         String(total),
         b.specialRequest,
@@ -609,13 +625,23 @@ export const DevStudioView: React.FC = () => {
                             <span>{b.mobile}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 align-top min-w-[200px]">
+                        <td className="px-4 py-3 align-top min-w-[230px]">
                           <div className="space-y-1">
                             {b.passengers.map((p) => (
                               <div key={p.id} className="text-xs sm:text-sm whitespace-nowrap">
-                                {p.fullName} ({p.gender})
+                                <span className="font-medium">{p.fullName}</span>{' '}
+                                <span className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
+                                  ({p.category || p.gender}
+                                  {p.nationality ? ` · ${p.nationality}` : ''}
+                                  {p.idOrIqama ? ` · ${p.idOrIqama}` : ''})
+                                </span>
                               </div>
                             ))}
+                            {(b.bringingItems?.length || b.bringingOther) && (
+                              <p className="text-[11px] text-[#B8924A] dark:text-[#DFC082]">
+                                Bus: {[...(b.bringingItems ?? []), ...(b.bringingOther ? [b.bringingOther] : [])].join(', ')}
+                              </p>
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top whitespace-nowrap tabular-nums font-semibold">

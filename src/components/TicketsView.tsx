@@ -1,58 +1,32 @@
-import React, { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+import React, { useState } from 'react';
 import {
-  PlaneTakeoff,
-  Copy,
   Check,
-  Upload,
-  Phone,
-  MessageCircle,
+  Copy,
   Edit3,
-  Plus,
+  MessageCircle,
   Minus,
+  Phone,
+  PlaneTakeoff,
+  Plus,
+  PlusCircle,
   Save,
   Sparkles,
-  PlusCircle,
+  Upload,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BRAND_LOGO_URL } from '../data/seedData';
-import type { Booking } from '../types/app';
+import type { BedPreference, Booking } from '../types/app';
 import { calculateBookingPackageTotal, formatWhatsappPhone } from '../utils/calculations';
+import { EditableImage, EditableQR } from './EditableElements';
 import { EditableText } from './EditableText';
 
-const BoardingQr: React.FC<{ payload: string }> = ({ payload }) => {
-  const [src, setSrc] = useState<string>('');
-
-  useEffect(() => {
-    let active = true;
-    QRCode.toDataURL(payload, {
-      width: 148,
-      margin: 1,
-      color: { dark: '#082920', light: '#FFFFFF' },
-    })
-      .then((url) => {
-        if (active) setSrc(url);
-      })
-      .catch(() => {
-        // ignore QR error
-      });
-    return () => {
-      active = false;
-    };
-  }, [payload]);
-
-  if (!src) {
-    return <div className="h-28 w-28 rounded-xl bg-[#EDE6D5] animate-pulse" />;
-  }
-
-  return (
-    <img
-      src={src}
-      alt="Boarding Pass QR Code"
-      className="h-28 w-28 rounded-xl border border-[#082920]/15 bg-white p-1.5"
-    />
-  );
-};
+const BRINGING_CHOICES = [
+  'Plain Tea Flask',
+  'Milk Tea Flask',
+  'Arabic Coffee / Qahwa Flask',
+  'Dates & Snacks',
+  'Zamzam Can',
+];
 
 export const TicketsView: React.FC = () => {
   const {
@@ -73,6 +47,11 @@ export const TicketsView: React.FC = () => {
 
   // Post-booking editor draft state
   const [draftMobile, setDraftMobile] = useState('');
+  const [draftEmergency, setDraftEmergency] = useState('');
+  const [draftBedPref, setDraftBedPref] = useState<BedPreference>('Twin');
+  const [draftBedOther, setDraftBedOther] = useState('');
+  const [draftBringing, setDraftBringing] = useState<string[]>([]);
+  const [draftBringingOther, setDraftBringingOther] = useState('');
   const [draftSpecial, setDraftSpecial] = useState('');
   const [draftSeatReq, setDraftSeatReq] = useState('');
   const [draftMeals, setDraftMeals] = useState<Record<string, number>>({});
@@ -83,14 +62,30 @@ export const TicketsView: React.FC = () => {
   const startEditing = (booking: Booking) => {
     setEditingTicketId(booking.id);
     setDraftMobile(booking.mobile);
+    setDraftEmergency(booking.emergencyContact ?? '');
+    setDraftBedPref(booking.bedPreference ?? 'Twin');
+    setDraftBedOther(booking.bedPreferenceOther ?? '');
+    setDraftBringing(booking.bringingItems ?? []);
+    setDraftBringingOther(booking.bringingOther ?? '');
     setDraftSpecial(booking.specialRequest);
     setDraftSeatReq(booking.seatChangeRequest);
     setDraftMeals({ ...booking.mealQuantities });
   };
 
+  const toggleDraftBringing = (item: string) => {
+    setDraftBringing((prev) =>
+      prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+    );
+  };
+
   const saveSelfServiceEdits = (booking: Booking) => {
     updateBooking(booking.id, {
       mobile: draftMobile.trim() || booking.mobile,
+      emergencyContact: draftEmergency.trim() || undefined,
+      bedPreference: draftBedPref,
+      bedPreferenceOther: draftBedPref === 'Other' ? draftBedOther.trim() : undefined,
+      bringingItems: draftBringing,
+      bringingOther: draftBringingOther.trim() || undefined,
       specialRequest: draftSpecial.trim(),
       seatChangeRequest: draftSeatReq.trim(),
       mealQuantities: draftMeals,
@@ -155,13 +150,18 @@ export const TicketsView: React.FC = () => {
     status: activeBooking.status,
   });
 
+  const bankQrPayload = `BANK:${settings.bankName}|NAME:${settings.bankAccountName}|IBAN:${settings.bankIban}`;
+
   return (
     <div className="space-y-8 pb-12">
       {/* Header + Ticket Selector */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
-            Airline-Style Boarding Pass · SNB Payment · Post-Booking Self-Service
+            <EditableText
+              id="tickets-eyebrow"
+              defaultValue="Airline-Style Boarding Pass · SNB Payment · Post-Booking Self-Service"
+            />
           </p>
           <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold text-[#082920] dark:text-[#F5F1E6]">
             <EditableText id="tickets-page-title" defaultValue={t.sections.ticketsTitle} />
@@ -207,14 +207,16 @@ export const TicketsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Luxury Boarding Pass (RUH -> MKK) */}
         <div className="lg:col-span-7 relative overflow-hidden rounded-3xl border border-[#B8924A]/35 bg-[#FFFFFF] dark:bg-[#0B261E] shadow-sm">
-          {/* Subtle Logo Seal in Corner */}
+          {/* Dark Emerald Top Strip with Editable Seal */}
           <div className="bg-[#082920] dark:bg-[#041410] px-6 sm:px-8 py-6 text-[#F5F1E6] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <img
-                src={BRAND_LOGO_URL}
+              <EditableImage
+                id="brand-logo"
+                defaultSrc={BRAND_LOGO_URL}
                 alt="ABU ASMA Seal"
-                referrerPolicy="no-referrer"
+                wrapperClassName="shrink-0"
                 className="h-12 w-12 rounded-xl object-contain bg-[#F6F2E7] p-0.5 border border-[#DFC082]/50"
+                fallbackTitle="ABU ASMA"
               />
               <div>
                 <p className="text-xs font-medium text-[#DFC082]">
@@ -227,9 +229,7 @@ export const TicketsView: React.FC = () => {
             </div>
             <div className="text-end">
               <p className="text-xs text-[#DFC082]">Status</p>
-              <p className="text-sm font-bold">
-                {t.status[activeBooking.status]}
-              </p>
+              <p className="text-sm font-bold">{t.status[activeBooking.status]}</p>
             </div>
           </div>
 
@@ -243,11 +243,28 @@ export const TicketsView: React.FC = () => {
                   {activeBooking.familyHeadName}
                 </h2>
                 <p className="text-sm text-[#5C6B66] dark:text-[#A9BDB5] tabular-nums">
-                  Mobile: {activeBooking.mobile} · Room: {tier?.name} · Flask: {activeBooking.flaskContribution}
+                  Mobile: {activeBooking.mobile} · Room: {tier?.name}
+                  {activeBooking.bedPreference
+                    ? ` (${
+                        activeBooking.bedPreference === 'Other' && activeBooking.bedPreferenceOther
+                          ? activeBooking.bedPreferenceOther
+                          : activeBooking.bedPreference
+                      })`
+                    : ''}
+                  {' · '}Flask: {activeBooking.flaskContribution}
                 </p>
+                {activeBooking.emergencyContact && (
+                  <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5] tabular-nums">
+                    Emergency Contact: {activeBooking.emergencyContact}
+                  </p>
+                )}
               </div>
               <div className="shrink-0 self-start sm:self-center">
-                <BoardingQr payload={qrPayload} />
+                <EditableQR
+                  id={`qr-boarding-${activeBooking.id}`}
+                  defaultPayload={qrPayload}
+                  title="Boarding Pass QR Code"
+                />
               </div>
             </div>
 
@@ -260,13 +277,22 @@ export const TicketsView: React.FC = () => {
                 {activeBooking.passengers.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between rounded-xl border border-[#082920]/10 dark:border-[#DFC082]/15 bg-[#F6F2E7] dark:bg-[#071D17] px-4 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#082920]/10 dark:border-[#DFC082]/15 bg-[#F6F2E7] dark:bg-[#071D17] px-4 py-2.5"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-[#082920] dark:text-[#F5F1E6]">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#082920] dark:text-[#F5F1E6] truncate">
                         {p.fullName}
                       </p>
-                      <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">{p.gender}</p>
+                      <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
+                        {p.category || p.gender}
+                        {p.nationality ? ` · ${p.nationality}` : ''}
+                        {p.visaType ? ` · ${p.visaType}` : ''}
+                      </p>
+                      {p.idOrIqama && (
+                        <p className="text-[11px] text-[#5C6B66] dark:text-[#A9BDB5] tabular-nums">
+                          ID: {p.idOrIqama}
+                        </p>
+                      )}
                     </div>
                     <span className="rounded-lg bg-[#082920] dark:bg-[#DFC082] px-2.5 py-1 text-xs font-bold tabular-nums text-[#F6F2E7] dark:text-[#041410] whitespace-nowrap shrink-0">
                       Seat {p.seatNumber}
@@ -276,9 +302,24 @@ export const TicketsView: React.FC = () => {
               </div>
             </div>
 
-            {/* Special Request & Organiser Reply */}
-            {(activeBooking.specialRequest || activeBooking.seatChangeRequest || activeBooking.organiserReply) && (
+            {/* Bus Items, Special Request & Organiser Reply */}
+            {(activeBooking.specialRequest ||
+              activeBooking.seatChangeRequest ||
+              activeBooking.organiserReply ||
+              (activeBooking.bringingItems && activeBooking.bringingItems.length > 0) ||
+              activeBooking.bringingOther) && (
               <div className="space-y-2 rounded-2xl bg-[#EDE6D5]/70 dark:bg-[#071D17] p-4 text-sm">
+                {(activeBooking.bringingItems?.length || activeBooking.bringingOther) && (
+                  <p>
+                    <strong className="text-[#082920] dark:text-[#DFC082]">
+                      Bringing to Coach:
+                    </strong>{' '}
+                    {[
+                      ...(activeBooking.bringingItems ?? []),
+                      ...(activeBooking.bringingOther ? [activeBooking.bringingOther] : []),
+                    ].join(', ')}
+                  </p>
+                )}
                 {activeBooking.specialRequest && (
                   <p>
                     <strong className="text-[#082920] dark:text-[#DFC082]">Special Request:</strong>{' '}
@@ -287,7 +328,9 @@ export const TicketsView: React.FC = () => {
                 )}
                 {activeBooking.seatChangeRequest && (
                   <p>
-                    <strong className="text-[#082920] dark:text-[#DFC082]">Seat Change Note:</strong>{' '}
+                    <strong className="text-[#082920] dark:text-[#DFC082]">
+                      Seat Change Note:
+                    </strong>{' '}
                     {activeBooking.seatChangeRequest}
                   </p>
                 )}
@@ -325,16 +368,24 @@ export const TicketsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: SNB Bank Transfer + Support */}
+        {/* Right Column: SNB Bank Transfer + Editable Bank QR + Support */}
         <div className="lg:col-span-5 space-y-5">
           <div className="rounded-3xl border border-[#082920]/12 dark:border-[#DFC082]/20 bg-[#FFFFFF] dark:bg-[#0B261E] p-6 space-y-5 shadow-sm">
-            <div>
-              <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
-                {settings.bankName}
-              </p>
-              <h3 className="mt-1 font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-                SNB Bank Transfer
-              </h3>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
+                  <EditableText id="snb-bank-name" defaultValue={settings.bankName} />
+                </p>
+                <h3 className="mt-1 font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
+                  <EditableText id="snb-card-title" defaultValue="SNB Bank Transfer" />
+                </h3>
+              </div>
+              <EditableQR
+                id="qr-snb-bank"
+                defaultPayload={bankQrPayload}
+                title="SNB Payment QR"
+                sizeClass="h-24 w-24"
+              />
             </div>
 
             <div className="rounded-2xl bg-[#F6F2E7] dark:bg-[#071D17] p-4 space-y-3">
@@ -348,7 +399,7 @@ export const TicketsView: React.FC = () => {
                 <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">IBAN</p>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <code className="text-xs sm:text-sm font-bold tabular-nums text-[#082920] dark:text-[#DFC082] break-all">
-                    {settings.bankIban}
+                    <EditableText id="snb-iban-code" defaultValue={settings.bankIban} />
                   </code>
                   <button
                     type="button"
@@ -365,7 +416,10 @@ export const TicketsView: React.FC = () => {
             {/* Payment Slip Upload */}
             <div className="space-y-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C6B66] dark:text-[#A9BDB5]">
-                Upload Payment Receipt / Slip
+                <EditableText
+                  id="upload-slip-label"
+                  defaultValue="Upload Payment Receipt / Slip"
+                />
               </label>
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#B8924A] bg-[#F6F2E7]/60 dark:bg-[#041410]/60 px-4 py-3.5 text-xs font-semibold text-[#082920] dark:text-[#DFC082] hover:bg-[#B8924A]/10">
                 <Upload className="h-4 w-4" />
@@ -430,16 +484,92 @@ export const TicketsView: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-mobile" className="block text-sm font-medium mb-1.5">
+                    Update Mobile / WhatsApp Number
+                  </label>
+                  <input
+                    id="edit-mobile"
+                    type="tel"
+                    value={draftMobile}
+                    onChange={(e) => setDraftMobile(e.target.value)}
+                    className="w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-2.5 text-sm tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-emergency" className="block text-sm font-medium mb-1.5">
+                    Emergency Contact
+                  </label>
+                  <input
+                    id="edit-emergency"
+                    type="tel"
+                    value={draftEmergency}
+                    onChange={(e) => setDraftEmergency(e.target.value)}
+                    placeholder="+966 5x xxx xxxx"
+                    className="w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-2.5 text-sm tabular-nums"
+                  />
+                </div>
+              </div>
+
+              {/* Bed Preference */}
               <div>
-                <label htmlFor="edit-mobile" className="block text-sm font-medium mb-1.5">
-                  Update Mobile / WhatsApp Number
-                </label>
+                <p className="text-sm font-medium mb-1.5">Room Bed Preference</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Twin', 'King', 'Other'] as BedPreference[]).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setDraftBedPref(opt)}
+                      className={`rounded-xl border py-2 text-xs font-semibold ${
+                        draftBedPref === opt
+                          ? 'border-[#B8924A] bg-[#082920] text-[#F6F2E7] dark:bg-[#DFC082] dark:text-[#041410]'
+                          : 'border-[#082920]/15 dark:border-[#DFC082]/20'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+                {draftBedPref === 'Other' && (
+                  <input
+                    type="text"
+                    value={draftBedOther}
+                    onChange={(e) => setDraftBedOther(e.target.value)}
+                    placeholder="Specify custom bed arrangement..."
+                    className="mt-2 w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-3.5 py-2 text-xs"
+                  />
+                )}
+              </div>
+
+              {/* Bringing items */}
+              <div>
+                <p className="text-sm font-medium mb-1.5">What Are You Bringing to the Bus?</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {BRINGING_CHOICES.map((item) => {
+                    const selected = draftBringing.includes(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => toggleDraftBringing(item)}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                          selected
+                            ? 'border-[#B8924A] bg-[#082920] text-[#F6F2E7] dark:bg-[#DFC082] dark:text-[#041410]'
+                            : 'border-[#082920]/15 dark:border-[#DFC082]/20'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    );
+                  })}
+                </div>
                 <input
-                  id="edit-mobile"
-                  type="tel"
-                  value={draftMobile}
-                  onChange={(e) => setDraftMobile(e.target.value)}
-                  className="w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-2.5 text-sm tabular-nums"
+                  type="text"
+                  value={draftBringingOther}
+                  onChange={(e) => setDraftBringingOther(e.target.value)}
+                  placeholder="Other items (e.g. Wheelchair, Baby Stroller)..."
+                  className="mt-2 w-full rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-3.5 py-2 text-xs"
                 />
               </div>
 
@@ -449,7 +579,7 @@ export const TicketsView: React.FC = () => {
                 </label>
                 <textarea
                   id="edit-special"
-                  rows={3}
+                  rows={2}
                   value={draftSpecial}
                   onChange={(e) => setDraftSpecial(e.target.value)}
                   placeholder='e.g. "I have to travel with my brother and arrange a room with him", "Not returning to Riyadh — late check-out"'
@@ -475,7 +605,7 @@ export const TicketsView: React.FC = () => {
             {/* Post-Booking Meal Add-On Counters */}
             <div className="space-y-3">
               <p className="text-sm font-medium">Modify Family Meal Add-Ons</p>
-              <div className="grid grid-cols-1 gap-2.5 max-h-80 overflow-y-auto luxury-scroll pr-1">
+              <div className="grid grid-cols-1 gap-2.5 max-h-96 overflow-y-auto luxury-scroll pr-1">
                 {enabledMeals.map((meal) => {
                   const qty = draftMeals[meal.id] || 0;
                   return (

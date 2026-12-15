@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   aggregateFoodMatrix,
   calculateBookingPackageTotal,
+  calculateQiblaBearing,
   formatHotelWhatsappMessage,
   formatWhatsappPhone,
   generateCoachSeats,
+  getNextPrayerCountdown,
   parseCsvToBookings,
   suggestRoomsFromBookings,
   swapBookingSeat,
@@ -153,3 +155,26 @@ test('formatWhatsappPhone normalizes Saudi local numbers', () => {
   assert.equal(formatWhatsappPhone('0504150373'), '966504150373');
   assert.equal(formatWhatsappPhone('+966 50 415 0373'), '966504150373');
 });
+
+test('calculateQiblaBearing returns accurate Kaaba bearings for Riyadh and Colombo', () => {
+  const riyadh = calculateQiblaBearing(24.7136, 46.6753);
+  const colombo = calculateQiblaBearing(6.9271, 79.8612);
+  assert.ok(riyadh >= 240 && riyadh <= 250, `Expected Riyadh ~244, got ${riyadh}`);
+  assert.ok(colombo >= 290 && colombo <= 300, `Expected Colombo ~295, got ${colombo}`);
+});
+
+test('getNextPrayerCountdown identifies next Salah and wraps past Isha', () => {
+  const schedule = [
+    { name: 'Fajr', timeStr: '05:38 AM' },
+    { name: 'Dhuhr', timeStr: '12:18 PM' },
+    { name: 'Isha', timeStr: '07:19 PM' },
+  ];
+  const midday = getNextPrayerCountdown(12 * 60, schedule);
+  assert.equal(midday.nextName, 'Dhuhr');
+  assert.equal(midday.minutesRemaining, 18);
+
+  const lateNight = getNextPrayerCountdown(23 * 60, schedule);
+  assert.equal(lateNight.nextName, 'Fajr');
+  assert.equal(lateNight.minutesRemaining, 60 + 5 * 60 + 38);
+});
+
