@@ -1,17 +1,34 @@
 export type Language = 'en' | 'ar' | 'si' | 'ta';
 export type ThemeMode = 'light' | 'dark';
-export type TabId = 'journeys' | 'dining' | 'tickets' | 'guide' | 'account' | 'dev';
-export type DevSubTab = 'manifest' | 'food' | 'hotel' | 'sync';
+export type TabId = 'journeys' | 'tickets' | 'guide' | 'account' | 'dev';
+export type DevSubTab = 'verification' | 'ledger' | 'bus' | 'requests' | 'hotel' | 'trips';
+export type GuideSubTab =
+  | 'steps'
+  | 'ihram'
+  | 'ibrahim'
+  | 'quran'
+  | 'qibla'
+  | 'dhikr'
+  | 'ziyarah'
+  | 'quiz';
 
 export type BookingStatus = 'Confirmed' | 'Pending Payment' | 'Slip Uploaded' | 'Cancelled';
+export type VerificationStatus = 'Pending Review' | 'Approved' | 'Needs Correction' | 'Rejected';
 
 export type FlaskContribution = 'None' | 'Plain Tea' | 'Milk Tea' | 'Coffee';
 
-export type TravellerCategory = 'Adult' | 'Child' | 'Infant';
-export type TravellerNationality = 'Indian' | 'Sri Lankan' | 'Pakistani' | 'Saudi' | 'Other';
-export type VisaType = 'Resident Iqama' | 'Visit Visa' | 'GCC Citizen' | 'Umrah Visa';
+export type GroupType =
+  | 'Bachelor / Solo'
+  | 'Couple'
+  | 'Family of 3'
+  | 'Family of 4 or more';
+export type TravellerCategory = 'Adult' | 'Child (2–16)' | 'Infant (<2)';
+export type TravellerNationality = 'Indian' | 'Sri Lankan' | 'Saudi' | 'Other';
+export type IdDocType = 'Iqama Holder' | 'Passport + Visa';
+export type PreferredLanguage = 'English' | 'Tamil' | 'Sinhala' | 'Arabic';
 export type BedPreference = 'Twin' | 'King' | 'Other';
-export type MadhhabPreference = 'General' | 'Hanafi' | "Shafi'i" | 'Maliki' | 'Hanbali';
+export type PaymentMethod = 'Pay on the Bus' | 'SNB Bank Transfer';
+export type LedgerPaymentStatus = 'Paid' | 'Partial Balance' | 'Pending';
 
 export interface RoomTier {
   id: string;
@@ -36,16 +53,7 @@ export interface Trip {
   imageUrl: string;
   secondaryImageUrl?: string;
   roomTiers: RoomTier[];
-  enabledMealIds: string[];
-}
-
-export interface MealItem {
-  id: string;
-  dayLabel: string;
-  city: 'Makkah' | 'Madeenah';
-  name: string;
-  shortLabel: string;
-  price: number;
+  reservedSeats?: string[];
 }
 
 export interface Passenger {
@@ -53,32 +61,53 @@ export interface Passenger {
   fullName: string;
   gender: 'Male' | 'Female' | 'Child';
   category?: TravellerCategory;
+  preferredLanguage?: PreferredLanguage;
   nationality?: TravellerNationality;
-  visaType?: VisaType;
-  seatNumber: string;
+  idDocType?: IdDocType;
   idOrIqama?: string;
+  idPhotoDataUrl?: string;
+  idPhotoName?: string;
+  seatNumber: string;
 }
 
 export interface Booking {
   id: string;
   bookingRef: string;
   tripId: string;
+  groupType?: GroupType;
   familyHeadName: string;
   mobile: string;
+  emergencyContactName?: string;
   emergencyContact?: string;
   roomTierId: string;
   bedPreference?: BedPreference;
   bedPreferenceOther?: string;
+  customRoomRequest?: string;
   passengers: Passenger[];
-  mealQuantities: Record<string, number>;
+  wheelchairNeeded?: boolean;
+  notReturningToRiyadh?: boolean;
+  extraEmptySeats?: number;
+  extraSeatNumbers?: string[];
+  extraBeds?: number;
   flaskContribution: FlaskContribution;
   bringingItems?: string[];
   bringingOther?: string;
   specialRequest: string;
   seatChangeRequest: string;
+  paymentMethod?: PaymentMethod;
   status: BookingStatus;
+  verificationStatus?: VerificationStatus;
+  verificationChecked?: boolean;
   paymentSlipName?: string;
+  paymentSlipDataUrl?: string;
   organiserReply?: string;
+  // Financial ledger overrides
+  perSeatRateOverride?: number;
+  netTotalOverride?: number;
+  amountReceived?: number;
+  broughtForward?: number;
+  roomNotes?: string;
+  ledgerStatus?: LedgerPaymentStatus;
   createdAt: string;
 }
 
@@ -119,7 +148,7 @@ export interface GoogleFormEntryIds {
   passengers: string;
   seats: string;
   roomTier: string;
-  meals: string;
+  refreshments: string;
   totalSar: string;
   specialRequest: string;
 }
@@ -130,9 +159,12 @@ export interface AppSettings {
   bankAccountName: string;
   bankName: string;
   bankIban: string;
+  googleFormUrl: string;
   googleFormActionUrl: string;
   googleFormEntries: GoogleFormEntryIds;
+  googleSheetEditUrl: string;
   googleSheetCsvUrl: string;
+  googleAppsScriptWebhookUrl: string;
   devPassword: string;
 }
 
@@ -190,6 +222,22 @@ export interface ZiyarahLandmark {
   mapsUrl: string;
 }
 
+export interface UmrahStepItem {
+  id: string;
+  step: number;
+  title: string;
+  arabicTitle: string;
+  summary: string;
+  duaArabic: string;
+  duaTranslit: string;
+}
+
+export interface FaqItem {
+  id: string;
+  q: string;
+  a: string;
+}
+
 export interface PilgrimReview {
   id: string;
   name: string;
@@ -198,4 +246,26 @@ export interface PilgrimReview {
   tripTitle: string;
   comment: string;
   createdAt: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  number: number;
+  category: 'Madinah Al-Munawwarah' | "Qur'an, Prophets & History";
+  question: {
+    en: string;
+    ta: string;
+    si: string;
+  };
+  options: {
+    en: string[];
+    ta: string[];
+    si: string[];
+  };
+  correctIndex: number;
+  explanation: {
+    en: string;
+    ta: string;
+    si: string;
+  };
 }

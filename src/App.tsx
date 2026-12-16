@@ -4,17 +4,16 @@ import { AppProvider, useApp } from './context/AppContext';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { TopNav } from './components/TopNav';
 import { JourneysView } from './components/JourneysView';
-import { DiningLandmarksView } from './components/DiningLandmarksView';
 import { TicketsView } from './components/TicketsView';
 import { GuideView } from './components/GuideView';
 import { AccountView } from './components/AccountView';
 import { DevStudioView } from './components/DevStudioView';
 import { BookingModal } from './components/BookingModal';
 import { PWAInstallModal, PWABanner } from './components/PWAInstallModal';
-import { MurshidFloatingButton } from './components/MurshidAssistant';
+import { IbrahimFloatingButton } from './components/MurshidAssistant';
 
 const AppShell: React.FC = () => {
-  const { activeTab, t, toastMessage } = useApp();
+  const { activeTab, t, toastMessage, devUnlocked } = useApp();
   const isOnline = useOnlineStatus();
 
   return (
@@ -29,7 +28,6 @@ const AppShell: React.FC = () => {
         </p>
 
         {activeTab === 'journeys' && <JourneysView />}
-        {activeTab === 'dining' && <DiningLandmarksView />}
         {activeTab === 'tickets' && <TicketsView />}
         {activeTab === 'guide' && <GuideView />}
         {activeTab === 'account' && <AccountView />}
@@ -39,7 +37,7 @@ const AppShell: React.FC = () => {
       <BookingModal />
       <PWAInstallModal />
       <PWABanner />
-      <MurshidFloatingButton />
+      <IbrahimFloatingButton />
 
       {/* Offline Mode Indicator */}
       {!isOnline && (
@@ -54,7 +52,9 @@ const AppShell: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 right-4 sm:right-6 z-50 flex items-center gap-2 rounded-xl border border-[#B8924A]/40 bg-[#082920] dark:bg-[#DFC082] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#F6F2E7] dark:text-[#041410] shadow-xl"
+          className={`fixed end-4 sm:end-6 z-50 flex items-center gap-2 rounded-xl border border-[#B8924A]/40 bg-[#082920] dark:bg-[#DFC082] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#F6F2E7] dark:text-[#041410] shadow-xl ${
+            devUnlocked ? 'top-36 min-[960px]:top-32' : 'top-20'
+          }`}
         >
           <CheckCircle2 className="h-4 w-4 text-[#DFC082] dark:text-[#041410] shrink-0" />
           <span>{toastMessage}</span>

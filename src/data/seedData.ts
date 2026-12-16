@@ -1,10 +1,11 @@
 import type {
   AppSettings,
   Booking,
+  FaqItem,
   HotelRequestState,
-  MealItem,
   SeatChangeRequestItem,
   Trip,
+  UmrahStepItem,
 } from '../types/app';
 
 export const BRAND_LOGO_URL = '/assets/aistudio/logo_a4ffc239.jpg';
@@ -18,92 +19,10 @@ export const IMAGES = {
 
 export const MAP_PINS = {
   departureMasjid: 'https://maps.app.goo.gl/jE1GgcuFqB6vu7Ti8',
-  busBoarding: 'https://g.co/kgs/aoAAzp',
-  officialParking: 'https://maps.app.goo.gl/vR877iX3naY8sDKd7',
 };
 
-export const OFFICIAL_MEALS: MealItem[] = [
-  {
-    id: 'fri-lunch-chicken',
-    dayLabel: 'Friday lunch',
-    city: 'Makkah',
-    name: 'Biryani Chicken',
-    shortLabel: 'Fri Lunch · Chicken Biryani',
-    price: 15,
-  },
-  {
-    id: 'fri-lunch-beef',
-    dayLabel: 'Friday lunch',
-    city: 'Makkah',
-    name: 'Biryani Beef',
-    shortLabel: 'Fri Lunch · Beef Biryani',
-    price: 15,
-  },
-  {
-    id: 'fri-dinner-roti',
-    dayLabel: 'Friday dinner',
-    city: 'Makkah',
-    name: 'Roti Beef',
-    shortLabel: 'Fri Dinner · Roti Beef',
-    price: 13,
-  },
-  {
-    id: 'fri-dinner-hoppers',
-    dayLabel: 'Friday dinner',
-    city: 'Makkah',
-    name: 'String Hoppers Beef',
-    shortLabel: 'Fri Dinner · String Hoppers',
-    price: 13,
-  },
-  {
-    id: 'sat-bfast-idli',
-    dayLabel: 'Saturday Breakfast',
-    city: 'Makkah',
-    name: 'Idli Set',
-    shortLabel: 'Sat Bfast · Idli Set',
-    price: 8,
-  },
-  {
-    id: 'sat-bfast-ghee',
-    dayLabel: 'Saturday Breakfast',
-    city: 'Makkah',
-    name: 'Ghee Roast',
-    shortLabel: 'Sat Bfast · Ghee Roast',
-    price: 8,
-  },
-  {
-    id: 'sat-bfast-masala',
-    dayLabel: 'Saturday Breakfast',
-    city: 'Makkah',
-    name: 'Masala Dosa',
-    shortLabel: 'Sat Bfast · Masala Dosa',
-    price: 8,
-  },
-  {
-    id: 'sat-lunch-beef',
-    dayLabel: 'Saturday Lunch',
-    city: 'Madeenah',
-    name: 'Biryani Beef',
-    shortLabel: 'Sat Lunch · Madeenah Beef Biryani',
-    price: 17,
-  },
-  {
-    id: 'sat-dinner-roti',
-    dayLabel: 'Saturday Dinner',
-    city: 'Madeenah',
-    name: 'Roti Beef',
-    shortLabel: 'Sat Dinner · Madeenah Roti Beef',
-    price: 14,
-  },
-  {
-    id: 'sat-dinner-hoppers',
-    dayLabel: 'Saturday Dinner',
-    city: 'Madeenah',
-    name: 'String Hoppers Beef',
-    shortLabel: 'Sat Dinner · Madeenah Hoppers',
-    price: 14,
-  },
-];
+export const EXTRA_EMPTY_SEAT_RATE_SAR = 150;
+export const EXTRA_BED_RATE_SAR = 120;
 
 export const INITIAL_TRIPS: Trip[] = [
   {
@@ -120,7 +39,7 @@ export const INITIAL_TRIPS: Trip[] = [
     isHero: true,
     imageUrl: IMAGES.makkahHaram,
     secondaryImageUrl: IMAGES.makkahSuite,
-    enabledMealIds: OFFICIAL_MEALS.map((m) => m.id),
+    reservedSeats: ['11A', '11B', '11C', '11D', '11E'],
     roomTiers: [
       {
         id: 'tier-couples',
@@ -157,7 +76,7 @@ export const INITIAL_TRIPS: Trip[] = [
     madinahHotel: 'Madinah Markazia Hotel',
     startingPrice: 235,
     imageUrl: IMAGES.madinahCourtyard,
-    enabledMealIds: OFFICIAL_MEALS.map((m) => m.id),
+    reservedSeats: ['11A', '11B', '11C', '11D', '11E'],
     roomTiers: [
       {
         id: 'tier-couples-dec',
@@ -194,7 +113,7 @@ export const INITIAL_TRIPS: Trip[] = [
     madinahHotel: 'Madinah Markazia Hotel',
     startingPrice: 235,
     imageUrl: IMAGES.vipCoach,
-    enabledMealIds: OFFICIAL_MEALS.map((m) => m.id),
+    reservedSeats: ['11A', '11B', '11C', '11D', '11E'],
     roomTiers: [
       {
         id: 'tier-couples-jan',
@@ -222,7 +141,7 @@ export const INITIAL_TRIPS: Trip[] = [
   {
     id: 'trip-ramadan',
     title: 'First Ashra Ramadan Early-Bird',
-    subtitle: 'Blessed Ramadan Opening Nights · Priority Haram Shuttle & Suhoor/Iftar Support',
+    subtitle: 'Blessed Ramadan Opening Nights · Priority Haram Shuttle',
     dateLabel: 'Thu 18 Feb 2027',
     departureTime: '03:00 PM',
     returnTime: 'Sunday 8:00 AM In Sha Allah',
@@ -231,7 +150,7 @@ export const INITIAL_TRIPS: Trip[] = [
     madinahHotel: 'Madinah Markazia Hotel',
     startingPrice: 590,
     imageUrl: IMAGES.makkahSuite,
-    enabledMealIds: OFFICIAL_MEALS.map((m) => m.id),
+    reservedSeats: ['11A', '11B', '11C', '11D', '11E'],
     roomTiers: [
       {
         id: 'tier-couples-ram',
@@ -260,7 +179,7 @@ export const INITIAL_TRIPS: Trip[] = [
 
 export const OFFICIAL_GUIDELINES: string[] = [
   'Arrive by Asr Adhan (03:00 PM) at Al Furqan Mosque, Ar Rabwah — bus arrives at 02:45 PM and departs strictly by 03:45 PM.',
-  'DO NOT park personal vehicles in front of Al Furqan Masjid or neighboring residential homes; use the official designated parking pin.',
+  'DO NOT park personal vehicles in front of Al Furqan Masjid or neighboring residential homes; use surrounding open streets.',
   'Carry original Iqama / National ID / Passport and digital Nusuk permit at all times for highway and Haram checkpoints.',
   'Men enter Ihram cleanly before the Miqat at Qarn al-Manazil (As-Sayl al-Kabir); two white unstitched sheets and open sandals.',
   'Keep your assigned coach seat and bus group together during rest stops, Miqat prayer, and Makkah/Madeenah transitions.',
@@ -273,7 +192,7 @@ export const OFFICIAL_GUIDELINES: string[] = [
 export const HEALTH_REMINDERS: string[] = [
   'Ministry of Hajj & Umrah Guidance: Carry surgical or N95 masks for crowded Tawaf, Sa’i, and Rawdah corridors, especially for elderly pilgrims.',
   'Stay hydrated with Zamzam or bottled water, carry personal hand sanitizer, and keep chronic prescription medications in your carry bag.',
-  'Hot Beverage Flask Contribution: If bringing a tea or coffee flask for the coach, declare your selection during booking so items do not go to waste.',
+  'Bus Hot Beverage & Refreshment Contribution: Declare any tea flask, Qahwa, dates, or Zamzam can during booking so items never go to waste.',
 ];
 
 export const INITIAL_BOOKINGS: Booking[] = [
@@ -281,99 +200,213 @@ export const INITIAL_BOOKINGS: Booking[] = [
     id: 'bk-abdullah',
     bookingRef: 'AA-24D-8104',
     tripId: 'trip-dec-24',
+    groupType: 'Couple',
     familyHeadName: 'Brother Abdullah Al-Hakeem',
     mobile: '+966 50 712 4481',
+    emergencyContactName: 'Yusuf Al-Hakeem',
+    emergencyContact: '+966 50 229 1140',
     roomTierId: 'tier-couples',
+    bedPreference: 'King',
     passengers: [
-      { id: 'px-1', fullName: 'Abdullah Al-Hakeem', gender: 'Male', seatNumber: '01A' },
-      { id: 'px-2', fullName: 'Fatima Al-Hakeem', gender: 'Female', seatNumber: '01B' },
+      {
+        id: 'px-1',
+        fullName: 'Abdullah Al-Hakeem',
+        gender: 'Male',
+        category: 'Adult',
+        preferredLanguage: 'Tamil',
+        nationality: 'Indian',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2418930412',
+        seatNumber: '01A',
+      },
+      {
+        id: 'px-2',
+        fullName: 'Fatima Al-Hakeem',
+        gender: 'Female',
+        category: 'Adult',
+        preferredLanguage: 'Tamil',
+        nationality: 'Indian',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2418930499',
+        seatNumber: '01B',
+      },
     ],
-    mealQuantities: {
-      'fri-lunch-chicken': 2,
-      'fri-dinner-roti': 2,
-      'sat-bfast-ghee': 2,
-      'sat-lunch-beef': 2,
-      'sat-dinner-hoppers': 2,
-    },
     flaskContribution: 'Milk Tea',
+    bringingItems: ['Milk Tea Flask'],
     specialRequest: 'Ground-floor or elevator-adjacent room preferred for parents.',
     seatChangeRequest: '',
+    paymentMethod: 'SNB Bank Transfer',
     status: 'Confirmed',
+    verificationStatus: 'Approved',
+    verificationChecked: true,
     paymentSlipName: 'SNB-Transfer-8104.jpg',
-    organiserReply: 'Confirmed. Room allocated near Tower B lifts, InshaAllah.',
+    organiserReply: 'Approved & verified. Room allocated near Tower B lifts, InshaAllah.',
+    amountReceived: 950,
+    broughtForward: 0,
+    roomNotes: 'COUPLE',
+    ledgerStatus: 'Paid',
     createdAt: '2026-12-10T09:15:00Z',
   },
   {
     id: 'bk-farhan',
     bookingRef: 'AA-24D-8119',
     tripId: 'trip-dec-24',
+    groupType: 'Family of 3',
     familyHeadName: 'Farhan & Family',
     mobile: '+966 55 348 9210',
+    emergencyContactName: 'Tariq Ibrahim',
+    emergencyContact: '+966 55 901 3341',
     roomTierId: 'tier-triple',
+    bedPreference: 'Twin',
     passengers: [
-      { id: 'px-3', fullName: 'Farhan Ibrahim', gender: 'Male', seatNumber: '04C' },
-      { id: 'px-4', fullName: 'Sumaiya Farhan', gender: 'Female', seatNumber: '04D' },
-      { id: 'px-5', fullName: 'Ibrahim Farhan', gender: 'Child', seatNumber: '05C' },
+      {
+        id: 'px-3',
+        fullName: 'Farhan Ibrahim',
+        gender: 'Male',
+        category: 'Adult',
+        preferredLanguage: 'English',
+        nationality: 'Sri Lankan',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2390118475',
+        seatNumber: '04C',
+      },
+      {
+        id: 'px-4',
+        fullName: 'Sumaiya Farhan',
+        gender: 'Female',
+        category: 'Adult',
+        preferredLanguage: 'Sinhala',
+        nationality: 'Sri Lankan',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2390118502',
+        seatNumber: '04D',
+      },
+      {
+        id: 'px-5',
+        fullName: 'Ibrahim Farhan',
+        gender: 'Child',
+        category: 'Child (2–16)',
+        preferredLanguage: 'English',
+        nationality: 'Sri Lankan',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2501449821',
+        seatNumber: '05C',
+      },
     ],
-    mealQuantities: {
-      'fri-lunch-beef': 3,
-      'fri-dinner-hoppers': 3,
-      'sat-bfast-idli': 2,
-      'sat-bfast-masala': 1,
-      'sat-lunch-beef': 3,
-      'sat-dinner-roti': 3,
-    },
     flaskContribution: 'Plain Tea',
+    bringingItems: ['Plain Tea Flask', 'Dates & Snacks'],
     specialRequest: 'Keep me with br. Abdullah in the same bus',
     seatChangeRequest: 'I want front seat',
+    paymentMethod: 'SNB Bank Transfer',
     status: 'Slip Uploaded',
-    paymentSlipName: 'AlRajhi-Slip-8119.pdf',
+    verificationStatus: 'Pending Review',
+    verificationChecked: false,
+    paymentSlipName: 'SNB-Slip-8119.jpg',
     organiserReply: 'Payment slip received, checking front row availability.',
+    amountReceived: 600,
+    broughtForward: 0,
+    roomNotes: 'SEP ROOM',
+    ledgerStatus: 'Partial Balance',
     createdAt: '2026-12-11T14:20:00Z',
   },
   {
     id: 'bk-rizwan',
     bookingRef: 'AA-24D-8132',
     tripId: 'trip-dec-24',
+    groupType: 'Couple',
     familyHeadName: 'Rizwan Cassim',
     mobile: '+966 54 889 1024',
+    emergencyContactName: 'Imran Cassim',
+    emergencyContact: '+966 54 102 4401',
     roomTierId: 'tier-standard',
+    bedPreference: 'Twin',
     passengers: [
-      { id: 'px-6', fullName: 'Rizwan Cassim', gender: 'Male', seatNumber: '06A' },
-      { id: 'px-7', fullName: 'Imran Cassim', gender: 'Male', seatNumber: '06B' },
+      {
+        id: 'px-6',
+        fullName: 'Rizwan Cassim',
+        gender: 'Male',
+        category: 'Adult',
+        preferredLanguage: 'Sinhala',
+        nationality: 'Sri Lankan',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2481029384',
+        seatNumber: '06A',
+      },
+      {
+        id: 'px-7',
+        fullName: 'Imran Cassim',
+        gender: 'Male',
+        category: 'Adult',
+        preferredLanguage: 'Tamil',
+        nationality: 'Sri Lankan',
+        idDocType: 'Passport + Visa',
+        idOrIqama: 'N9482710',
+        seatNumber: '06B',
+      },
     ],
-    mealQuantities: {
-      'fri-lunch-chicken': 1,
-      'fri-lunch-beef': 1,
-      'sat-bfast-masala': 2,
-      'sat-lunch-beef': 2,
-    },
     flaskContribution: 'Coffee',
+    bringingItems: ['Arabic Coffee / Qahwa Flask'],
     specialRequest: 'I have to travel with my brother and arrange a room with him',
     seatChangeRequest: '',
+    paymentMethod: 'Pay on the Bus',
     status: 'Confirmed',
+    verificationStatus: 'Approved',
+    verificationChecked: true,
+    amountReceived: 720,
+    broughtForward: 0,
+    roomNotes: 'BROTHERS',
+    ledgerStatus: 'Paid',
     createdAt: '2026-12-12T16:40:00Z',
   },
   {
     id: 'bk-sulaiman',
     bookingRef: 'AA-24D-8145',
     tripId: 'trip-dec-24',
+    groupType: 'Couple',
     familyHeadName: 'Sulaiman & Mother',
     mobile: '+966 56 210 7734',
+    emergencyContactName: 'Nazeer Ahmed',
+    emergencyContact: '+966 56 310 9981',
     roomTierId: 'tier-couples',
+    bedPreference: 'Twin',
+    wheelchairNeeded: true,
+    notReturningToRiyadh: true,
     passengers: [
-      { id: 'px-8', fullName: 'Sulaiman Nazeer', gender: 'Male', seatNumber: '07C' },
-      { id: 'px-9', fullName: 'Hafsa Nazeer', gender: 'Female', seatNumber: '07D' },
+      {
+        id: 'px-8',
+        fullName: 'Sulaiman Nazeer',
+        gender: 'Male',
+        category: 'Adult',
+        preferredLanguage: 'Tamil',
+        nationality: 'Indian',
+        idDocType: 'Iqama Holder',
+        idOrIqama: '2401189320',
+        seatNumber: '07C',
+      },
+      {
+        id: 'px-9',
+        fullName: 'Hafsa Nazeer',
+        gender: 'Female',
+        category: 'Adult',
+        preferredLanguage: 'Tamil',
+        nationality: 'Indian',
+        idDocType: 'Passport + Visa',
+        idOrIqama: 'Z5198432',
+        seatNumber: '07D',
+      },
     ],
-    mealQuantities: {
-      'fri-dinner-roti': 2,
-      'sat-bfast-idli': 2,
-      'sat-dinner-hoppers': 2,
-    },
     flaskContribution: 'None',
-    specialRequest: 'Not returning to Riyadh — late check-out',
+    bringingItems: ['Zamzam Can'],
+    specialRequest: 'Wheelchair assistance needed · Not returning to Riyadh — late check-out',
     seatChangeRequest: 'Move closer to middle door for elderly mother',
+    paymentMethod: 'Pay on the Bus',
     status: 'Pending Payment',
+    verificationStatus: 'Pending Review',
+    verificationChecked: false,
+    amountReceived: 0,
+    broughtForward: 50,
+    roomNotes: 'WHEELCHAIR',
+    ledgerStatus: 'Pending',
     createdAt: '2026-12-13T11:05:00Z',
   },
 ];
@@ -420,7 +453,9 @@ export const INITIAL_SETTINGS: AppSettings = {
   bankAccountName: 'مؤسسة ماسة الأعمال للتجارة',
   bankName: 'Saudi National Bank (SNB)',
   bankIban: 'SA0910000001400038716802',
-  googleFormActionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfAbuAsmaSampleForm/formResponse',
+  googleFormUrl: 'https://docs.google.com/forms/d/1n7YRPggNgPBFq-UCriMu7w7ctbhi9mUI-an-zm8aAfA/edit',
+  googleFormActionUrl:
+    'https://docs.google.com/forms/d/1n7YRPggNgPBFq-UCriMu7w7ctbhi9mUI-an-zm8aAfA/formResponse',
   googleFormEntries: {
     familyName: 'entry.100001',
     mobile: 'entry.100002',
@@ -428,11 +463,15 @@ export const INITIAL_SETTINGS: AppSettings = {
     passengers: 'entry.100004',
     seats: 'entry.100005',
     roomTier: 'entry.100006',
-    meals: 'entry.100007',
+    refreshments: 'entry.100007',
     totalSar: 'entry.100008',
     specialRequest: 'entry.100009',
   },
-  googleSheetCsvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vAbuAsmaSampleSheet/pub?output=csv',
+  googleSheetEditUrl:
+    'https://docs.google.com/spreadsheets/d/1WvLjGyXG7eBlMvRK2KW5YIltg3NqdTx5Z5Lboque1fc/edit',
+  googleSheetCsvUrl:
+    'https://docs.google.com/spreadsheets/d/1WvLjGyXG7eBlMvRK2KW5YIltg3NqdTx5Z5Lboque1fc/export?format=csv',
+  googleAppsScriptWebhookUrl: '',
   devPassword: '1973',
 };
 
@@ -453,28 +492,39 @@ export const PRAYER_TIMETABLE = [
     maghrib: '05:46 PM',
     isha: '07:16 PM',
   },
+  {
+    city: 'Riyadh (Al Furqan)',
+    fajr: '05:14 AM',
+    dhuhr: '11:51 AM',
+    asr: '02:58 PM',
+    maghrib: '05:13 PM',
+    isha: '06:43 PM',
+  },
 ];
 
-export const UMRAH_STEPS = [
+export const UMRAH_STEPS: UmrahStepItem[] = [
   {
+    id: 'step-1',
     step: 1,
     title: 'Intention & Ihram at Miqat (Qarn al-Manazil)',
     arabicTitle: 'الإحرام من ميقات قرن المنازل',
     summary:
-      'Perform Ghusl, wear Ihram garments (two white unstitched cloths for men; modest regular attire for women), pray two rak’ahs if outside prohibited times, and make Niyyah: "Labbayk Allahumma Umrah".',
+      'Perform Ghusl, wear Ihram garments (two white unstitched cloths for men; modest regular attire for women), pray obligatory or Sunnah prayer if timely, and make Niyyah: "Labbayk Allahumma Umrah".',
     duaArabic: 'لَبَّيْكَ اللَّهُمَّ عُمْرَةً — لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ',
     duaTranslit: 'Labbayk Allahumma Umrah · Labbayk Allahumma labbayk, labbayka la shareeka laka labbayk.',
   },
   {
+    id: 'step-2',
     step: 2,
     title: 'Arrival at Masjid al-Haram & Entering with Right Foot',
     arabicTitle: 'دخول المسجد الحرام',
     summary:
-      'Enter calmly with your right foot while reciting the Masjid entry dua. Lower your gaze, reflect in humility, and proceed toward the Mataf area upon sighting the Holy Kaaba.',
-    duaArabic: 'بِسْمِ اللَّهِ وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ',
+      'Enter calmly with your right foot while reciting the Sunnah Masjid entry dua. Lower your gaze, reflect in humility, and proceed toward the Mataf area upon sighting the Holy Kaaba.',
+    duaArabic: 'بِسْمِ اللَّهِ وَالصَّلَاةُ وَالسَّلَاامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ',
     duaTranslit: 'Bismillahi was-salatu was-salamu ala Rasulillah, Allahumma iftah li abwaba rahmatik.',
   },
   {
+    id: 'step-3',
     step: 3,
     title: 'Tawaf (7 Anti-Clockwise Circuits Around the Kaaba)',
     arabicTitle: 'الطواف سبعة أشواط',
@@ -484,6 +534,7 @@ export const UMRAH_STEPS = [
     duaTranslit: 'Rabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina adhaban-nar.',
   },
   {
+    id: 'step-4',
     step: 4,
     title: 'Two Rak’ahs Behind Maqam Ibrahim & Zamzam Water',
     arabicTitle: 'صلاة ركعتين خلف مقام إبراهيم وشرب ماء زمزم',
@@ -493,6 +544,7 @@ export const UMRAH_STEPS = [
     duaTranslit: 'Allahumma inni as’aluka ilman nafi’an wa rizqan wasi’an wa shifa’an min kulli da’.',
   },
   {
+    id: 'step-5',
     step: 5,
     title: 'Sa’i Between Safa and Marwah (7 Laps)',
     arabicTitle: 'السعي بين الصفا والمروة',
@@ -502,15 +554,17 @@ export const UMRAH_STEPS = [
     duaTranslit: 'Innas-Safa wal-Marwata min sha’a’irillah.',
   },
   {
+    id: 'step-6',
     step: 6,
     title: 'Halq (Shaving) or Taqsir (Trimming Hair)',
     arabicTitle: 'الحلق أو التقصير',
     summary:
-      'Men shave the entire head (preferred) or trim evenly across all sides. Women trim approximately a fingertip-length from the ends of their hair.',
+      'Men shave the entire head (preferred according to the Sunnah) or trim evenly across the whole head. Women trim approximately a fingertip-length from the ends of their hair.',
     duaArabic: 'الْحَمْدُ لِلَّهِ الَّذِي بِنِعْمَتِهِ تَتِمُّ الصَّالِحَاتُ',
     duaTranslit: 'Alhamdulillahil-ladhi bi-ni’matihi tatimmus-salihat.',
   },
   {
+    id: 'step-7',
     step: 7,
     title: 'Exit Ihram & Proceed to Madinah Ziyarah',
     arabicTitle: 'التحلل من الإحرام والتوجه للمدينة',
@@ -532,19 +586,19 @@ export const TAWAF_LAP_DUAS = [
 ];
 
 export const IHRAM_PROHIBITED = [
-  'Wearing stitched/tailored garments for men (shirts, trousers, underwear, closed shoes covering ankles).',
-  'Covering the head or face for men; wearing niqab or gloves for women (women may drape veil lightly without tying).',
-  'Applying perfume, scented soaps, or scented lotions after entering Ihram.',
-  'Cutting nails or removing hair from any part of the body.',
-  'Hunting land animals, uprooting Haram plants, marital intimacy, arguing, or foul speech.',
+  'Wearing stitched/tailored garments for men (shirts, trousers, underwear, closed shoes covering ankles) — Sahih al-Bukhari 1542.',
+  'Covering the head directly with a cap/turban for men; wearing fitted niqab or gloves for women (women may drape a veil lightly from above) — Sahih al-Bukhari 1838.',
+  'Applying perfume, scented soaps, or scented lotions after entering Ihram — Sahih Muslim 1177.',
+  'Cutting nails or removing hair from any part of the body before Halq or Taqsir (Surah Al-Baqarah 2:196).',
+  'Hunting land animals, uprooting Haram trees, marital intimacy, arguing, or foul speech (Surah Al-Baqarah 2:197).',
 ];
 
 export const IHRAM_ALLOWED = [
-  'Bathing or taking a shower with unscented soap without rubbing hair forcefully.',
-  'Wearing eyeglasses, wristwatch, money belt, Ihram belt, and open-toed sandals.',
+  'Bathing or taking a shower with unscented soap without rubbing hair forcefully (IslamQA.info — Shaykh Ibn Uthaymeen).',
+  'Wearing eyeglasses, wristwatch, money belt, Ihram waist belt, and open-toed sandals — Sahih al-Bukhari 1542.',
   'Using an umbrella or shade, and changing Ihram sheets if they become soiled.',
-  'Wearing surgical/medical masks (without scent) for health protection.',
-  'Using unscented Vaseline or plain moisturizing balm for chafing.',
+  'Wearing unscented medical/surgical masks for health protection.',
+  'Using plain unscented Vaseline or moisturizing balm for chafing.',
 ];
 
 export const DEFAULT_PACKING_ITEMS = [
@@ -557,21 +611,25 @@ export const DEFAULT_PACKING_ITEMS = [
   { id: 'pk-7', label: 'Power Bank, Saudi Type-G Adapter, Surgical Masks & Medications', checked: false },
 ];
 
-export const GUIDE_FAQS = [
+export const GUIDE_FAQS: FaqItem[] = [
   {
+    id: 'faq-1',
     q: 'What if I miss the 03:00 PM reporting time at Al Furqan Mosque?',
     a: 'The coach arrives at 02:45 PM and departs strictly by 03:45 PM so we reach Miqat on schedule. Call Moulavi Mafhoom (+966 50 415 0373) immediately if you are delayed.',
   },
   {
+    id: 'faq-2',
     q: 'Can I park my car near Al Furqan Mosque for the weekend?',
-    a: 'Do NOT park in front of the Masjid or neighbouring residential villas. Always use the Official Parking Pin provided on the Journeys screen.',
+    a: 'Do NOT park in front of the Masjid or neighbouring residential villas. Always use the Official Departure Pin surroundings shown on the Journeys screen.',
   },
   {
+    id: 'faq-3',
     q: 'How does the 24/7 Haram shuttle work from Le Méridien Towers / Saja Makkah?',
     a: 'Dedicated air-conditioned coaches run continuously every 10–15 minutes straight to the Haram tunnel / courtyard drop-off.',
   },
   {
-    q: 'Can I edit my meals or request a seat change after booking?',
-    a: 'Yes! Open the "My Tickets" tab anytime to modify your family meal add-ons, update your mobile number, add roommate notes, or request a seat change.',
+    id: 'faq-4',
+    q: 'Can I edit my contact info, bus refreshment items, or request a seat change after booking?',
+    a: 'Yes! Open the "Tickets" tab anytime to update your mobile number, emergency contact, bus beverage flask contribution, special room/bus notes, or submit a seat change request.',
   },
 ];

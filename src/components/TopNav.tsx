@@ -11,7 +11,6 @@ import {
   Lock,
   ArrowLeftRight,
   Globe,
-  UtensilsCrossed,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BRAND_LOGO_URL } from '../data/seedData';
@@ -58,7 +57,6 @@ export const TopNav: React.FC = () => {
 
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: 'journeys', label: t.nav.journeys, icon: <Compass className="h-[18px] w-[18px]" /> },
-    { id: 'dining', label: t.nav.dining, icon: <UtensilsCrossed className="h-[18px] w-[18px]" /> },
     { id: 'tickets', label: t.nav.tickets, icon: <Ticket className="h-[18px] w-[18px]" /> },
     { id: 'guide', label: t.nav.guide, icon: <BookOpen className="h-[18px] w-[18px]" /> },
     { id: 'account', label: t.nav.account, icon: <User className="h-[18px] w-[18px]" /> },
@@ -69,7 +67,6 @@ export const TopNav: React.FC = () => {
     <>
       <header className="sticky top-0 z-40 border-b border-[#082920]/10 dark:border-[#DFC082]/15 bg-[#F6F2E7]/95 dark:bg-[#041410]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-16 sm:h-[72px]">
-          {/* Brand Logo + Full Wordmark (Never Truncates in any language) */}
           <button
             type="button"
             onClick={registerLogoTap}
@@ -87,10 +84,10 @@ export const TopNav: React.FC = () => {
             </span>
           </button>
 
-          {/* Desktop 6-Tab Navigation */}
+          {/* Desktop 5-Tab Navigation */}
           <nav
             aria-label="Main navigation"
-            className="hidden min-[960px]:flex items-center gap-3.5 lg:gap-5"
+            className="hidden min-[960px]:flex items-center gap-5 lg:gap-6"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -116,7 +113,6 @@ export const TopNav: React.FC = () => {
 
           {/* Right Controls: Language Pill, Theme, Install App */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* 4-Language Switcher Pill */}
             <div
               role="group"
               aria-label="Language switcher"
@@ -138,7 +134,6 @@ export const TopNav: React.FC = () => {
               ))}
             </div>
 
-            {/* Mobile compact language cycle button */}
             <button
               type="button"
               onClick={() => {
@@ -152,7 +147,6 @@ export const TopNav: React.FC = () => {
               <span>{t.langName}</span>
             </button>
 
-            {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
@@ -162,7 +156,6 @@ export const TopNav: React.FC = () => {
               {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
 
-            {/* Prominent Gold Install App Button */}
             {!isInstalled && (
               <button
                 type="button"
@@ -208,12 +201,12 @@ export const TopNav: React.FC = () => {
         )}
       </header>
 
-      {/* Mobile Glassmorphic 6-Tab Bottom Navigation (< 960px) */}
+      {/* Mobile Glassmorphic 5-Tab Bottom Navigation (< 960px) */}
       <nav
         aria-label="Mobile bottom navigation"
         className="mobile-bottom-nav min-[960px]:hidden fixed bottom-2 inset-x-2 z-40 rounded-2xl border border-[#082920]/15 dark:border-[#DFC082]/25 bg-[#FFFFFF]/95 dark:bg-[#0B261E]/95 backdrop-blur-lg shadow-lg"
       >
-        <div className="grid grid-cols-6 items-center min-h-[64px] py-1.5 px-1">
+        <div className="grid grid-cols-5 items-center min-h-[64px] py-1.5 px-1">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -228,7 +221,7 @@ export const TopNav: React.FC = () => {
                 }`}
               >
                 <span className={isActive ? 'scale-105' : ''}>{item.icon}</span>
-                <span className="mt-1 text-[10.5px] leading-[1.25] truncate max-w-[56px]">
+                <span className="mt-1 text-[10.5px] leading-[1.25] truncate max-w-[64px]">
                   {item.label}
                 </span>
               </button>

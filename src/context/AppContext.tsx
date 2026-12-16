@@ -1,12 +1,20 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { INITIAL_REVIEWS } from '../data/islamicData';
 import {
+  INITIAL_REVIEWS,
+  RESTAURANTS_DATA,
+  ZIYARAH_LANDMARKS,
+} from '../data/islamicData';
+import {
+  GUIDE_FAQS,
+  IHRAM_ALLOWED,
+  IHRAM_PROHIBITED,
   INITIAL_BOOKINGS,
   INITIAL_HOTEL_REQUEST,
   INITIAL_SEAT_REQUESTS,
   INITIAL_SETTINGS,
   INITIAL_TRIPS,
-  OFFICIAL_MEALS,
+  OFFICIAL_GUIDELINES,
+  UMRAH_STEPS,
 } from '../data/seedData';
 import { TRANSLATIONS } from '../data/translations';
 import type {
@@ -17,14 +25,18 @@ import type {
   DevSubTab,
   EditableLocationData,
   EditableQRData,
+  FaqItem,
+  GuideSubTab,
   HotelRequestState,
   Language,
-  MealItem,
   PilgrimReview,
+  RestaurantSpot,
   SeatChangeRequestItem,
   TabId,
   ThemeMode,
   Trip,
+  UmrahStepItem,
+  ZiyarahLandmark,
 } from '../types/app';
 import { swapBookingSeat } from '../utils/calculations';
 
@@ -38,11 +50,18 @@ const STORAGE_KEYS = {
   editableQRs: 'abuasma_editable_qrs_v1',
   customTiles: 'abuasma_custom_tiles_v1',
   reviews: 'abuasma_reviews_v1',
-  trips: 'abuasma_trips_v1',
-  bookings: 'abuasma_bookings_v1',
-  seatRequests: 'abuasma_seat_requests_v1',
+  trips: 'abuasma_trips_v2',
+  bookings: 'abuasma_bookings_v2',
+  seatRequests: 'abuasma_seat_requests_v2',
   hotelRequest: 'abuasma_hotel_request_v1',
-  settings: 'abuasma_settings_v1',
+  settings: 'abuasma_settings_v2',
+  guidelines: 'abuasma_guidelines_v1',
+  umrahSteps: 'abuasma_umrah_steps_v1',
+  ihramProhibited: 'abuasma_ihram_proh_v1',
+  ihramAllowed: 'abuasma_ihram_allow_v1',
+  faqs: 'abuasma_faqs_v1',
+  landmarks: 'abuasma_landmarks_v1',
+  restaurants: 'abuasma_restaurants_v1',
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -53,6 +72,23 @@ function readStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function saveStorage(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function reorderItem<T>(list: T[], index: number, direction: 'up' | 'down'): T[] {
+  const target = direction === 'up' ? index - 1 : index + 1;
+  if (target < 0 || target >= list.length) return list;
+  const copy = [...list];
+  const [moved] = copy.splice(index, 1);
+  copy.splice(target, 0, moved);
+  return copy;
 }
 
 interface AppContextValue {
@@ -67,6 +103,8 @@ interface AppContextValue {
 
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
+  guideSubTab: GuideSubTab;
+  setGuideSubTab: (sub: GuideSubTab) => void;
   devSubTab: DevSubTab;
   setDevSubTab: (sub: DevSubTab) => void;
 
@@ -101,24 +139,57 @@ interface AppContextValue {
   reviews: PilgrimReview[];
   addReview: (review: Omit<PilgrimReview, 'id' | 'createdAt'>) => void;
 
-  murshidOpen: boolean;
-  setMurshidOpen: (open: boolean) => void;
+  ibrahimOpen: boolean;
+  setIbrahimOpen: (open: boolean) => void;
 
   trips: Trip[];
-  meals: MealItem[];
-  toggleTripMeal: (tripId: string, mealId: string) => void;
+  addTrip: (trip: Trip) => void;
   updateTripField: (tripId: string, patch: Partial<Trip>) => void;
+  deleteTrip: (tripId: string) => void;
+  moveTrip: (index: number, direction: 'up' | 'down') => void;
+  toggleReservedSeat: (tripId: string, seatId: string) => void;
 
   bookings: Booking[];
   addBooking: (booking: Booking) => void;
   updateBooking: (bookingId: string, patch: Partial<Booking>) => void;
   updateBookingStatus: (bookingId: string, status: BookingStatus) => void;
+  deleteBooking: (bookingId: string) => void;
   swapSeat: (bookingId: string, passengerId: string, newSeat: string) => void;
   importBookings: (newBookings: Booking[]) => void;
 
   seatRequests: SeatChangeRequestItem[];
   addOrUpdateSeatRequest: (booking: Booking, note: string) => void;
   markSeatRequestDone: (requestId: string) => void;
+  deleteSeatRequest: (requestId: string) => void;
+
+  guidelines: string[];
+  addGuideline: (text: string) => void;
+  updateGuideline: (idx: number, text: string) => void;
+  deleteGuideline: (idx: number) => void;
+  moveGuideline: (idx: number, direction: 'up' | 'down') => void;
+
+  umrahSteps: UmrahStepItem[];
+  addUmrahStep: (step: Omit<UmrahStepItem, 'id' | 'step'>) => void;
+  deleteUmrahStep: (id: string) => void;
+  moveUmrahStep: (idx: number, direction: 'up' | 'down') => void;
+
+  ihramProhibited: string[];
+  ihramAllowed: string[];
+  addIhramRule: (kind: 'prohibited' | 'allowed', rule: string) => void;
+  deleteIhramRule: (kind: 'prohibited' | 'allowed', idx: number) => void;
+
+  faqs: FaqItem[];
+  addFaq: (q: string, a: string) => void;
+  deleteFaq: (id: string) => void;
+  moveFaq: (idx: number, direction: 'up' | 'down') => void;
+
+  landmarks: ZiyarahLandmark[];
+  addLandmark: (site: Omit<ZiyarahLandmark, 'id'>) => void;
+  deleteLandmark: (id: string) => void;
+
+  restaurants: RestaurantSpot[];
+  addRestaurant: (spot: Omit<RestaurantSpot, 'id'>) => void;
+  deleteRestaurant: (id: string) => void;
 
   hotelRequest: HotelRequestState;
   setHotelRequest: React.Dispatch<React.SetStateAction<HotelRequestState>>;
@@ -150,7 +221,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     readStorage<ThemeMode>(STORAGE_KEYS.theme, 'light')
   );
   const [activeTab, setActiveTab] = useState<TabId>('journeys');
-  const [devSubTab, setDevSubTab] = useState<DevSubTab>('manifest');
+  const [guideSubTab, setGuideSubTab] = useState<GuideSubTab>('steps');
+  const [devSubTab, setDevSubTab] = useState<DevSubTab>('verification');
 
   const [devUnlocked, setDevUnlocked] = useState<boolean>(() => {
     try {
@@ -189,6 +261,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [seatRequests, setSeatRequests] = useState<SeatChangeRequestItem[]>(() =>
     readStorage<SeatChangeRequestItem[]>(STORAGE_KEYS.seatRequests, INITIAL_SEAT_REQUESTS)
   );
+  const [guidelines, setGuidelines] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.guidelines, OFFICIAL_GUIDELINES)
+  );
+  const [umrahSteps, setUmrahSteps] = useState<UmrahStepItem[]>(() =>
+    readStorage<UmrahStepItem[]>(STORAGE_KEYS.umrahSteps, UMRAH_STEPS)
+  );
+  const [ihramProhibited, setIhramProhibited] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.ihramProhibited, IHRAM_PROHIBITED)
+  );
+  const [ihramAllowed, setIhramAllowed] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.ihramAllowed, IHRAM_ALLOWED)
+  );
+  const [faqs, setFaqs] = useState<FaqItem[]>(() =>
+    readStorage<FaqItem[]>(STORAGE_KEYS.faqs, GUIDE_FAQS)
+  );
+  const [landmarks, setLandmarks] = useState<ZiyarahLandmark[]>(() =>
+    readStorage<ZiyarahLandmark[]>(STORAGE_KEYS.landmarks, ZIYARAH_LANDMARKS)
+  );
+  const [restaurants, setRestaurants] = useState<RestaurantSpot[]>(() =>
+    readStorage<RestaurantSpot[]>(STORAGE_KEYS.restaurants, RESTAURANTS_DATA)
+  );
+
   const [hotelRequest, setHotelRequest] = useState<HotelRequestState>(() =>
     readStorage<HotelRequestState>(STORAGE_KEYS.hotelRequest, INITIAL_HOTEL_REQUEST)
   );
@@ -198,7 +292,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [bookingModalTripId, setBookingModalTripId] = useState<string | null>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
-  const [murshidOpen, setMurshidOpen] = useState(false);
+  const [ibrahimOpen, setIbrahimOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const t = TRANSLATIONS[lang];
@@ -206,11 +300,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     document.documentElement.dir = t.dir;
     document.documentElement.lang = lang;
-    try {
-      localStorage.setItem(STORAGE_KEYS.lang, JSON.stringify(lang));
-    } catch {
-      // ignore storage quota errors
-    }
+    saveStorage(STORAGE_KEYS.lang, lang);
   }, [lang, t.dir]);
 
   useEffect(() => {
@@ -219,11 +309,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       document.documentElement.classList.remove('dark');
     }
-    try {
-      localStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(theme));
-    } catch {
-      // ignore
-    }
+    saveStorage(STORAGE_KEYS.theme, theme);
   }, [theme]);
 
   useEffect(() => {
@@ -234,93 +320,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [devUnlocked]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.editableTexts, JSON.stringify(editableTexts));
-    } catch {
-      // ignore
-    }
-  }, [editableTexts]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.editableImages, JSON.stringify(editableImages));
-    } catch {
-      // ignore
-    }
-  }, [editableImages]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.editableLocations, JSON.stringify(editableLocations));
-    } catch {
-      // ignore
-    }
-  }, [editableLocations]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.editableQRs, JSON.stringify(editableQRs));
-    } catch {
-      // ignore
-    }
-  }, [editableQRs]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.customTiles, JSON.stringify(customTiles));
-    } catch {
-      // ignore
-    }
-  }, [customTiles]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.reviews, JSON.stringify(reviews));
-    } catch {
-      // ignore
-    }
-  }, [reviews]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.trips, JSON.stringify(trips));
-    } catch {
-      // ignore
-    }
-  }, [trips]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(bookings));
-    } catch {
-      // ignore
-    }
-  }, [bookings]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.seatRequests, JSON.stringify(seatRequests));
-    } catch {
-      // ignore
-    }
-  }, [seatRequests]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.hotelRequest, JSON.stringify(hotelRequest));
-    } catch {
-      // ignore
-    }
-  }, [hotelRequest]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
-    } catch {
-      // ignore
-    }
-  }, [settings]);
+  useEffect(() => saveStorage(STORAGE_KEYS.editableTexts, editableTexts), [editableTexts]);
+  useEffect(() => saveStorage(STORAGE_KEYS.editableImages, editableImages), [editableImages]);
+  useEffect(() => saveStorage(STORAGE_KEYS.editableLocations, editableLocations), [editableLocations]);
+  useEffect(() => saveStorage(STORAGE_KEYS.editableQRs, editableQRs), [editableQRs]);
+  useEffect(() => saveStorage(STORAGE_KEYS.customTiles, customTiles), [customTiles]);
+  useEffect(() => saveStorage(STORAGE_KEYS.reviews, reviews), [reviews]);
+  useEffect(() => saveStorage(STORAGE_KEYS.trips, trips), [trips]);
+  useEffect(() => saveStorage(STORAGE_KEYS.bookings, bookings), [bookings]);
+  useEffect(() => saveStorage(STORAGE_KEYS.seatRequests, seatRequests), [seatRequests]);
+  useEffect(() => saveStorage(STORAGE_KEYS.guidelines, guidelines), [guidelines]);
+  useEffect(() => saveStorage(STORAGE_KEYS.umrahSteps, umrahSteps), [umrahSteps]);
+  useEffect(() => saveStorage(STORAGE_KEYS.ihramProhibited, ihramProhibited), [ihramProhibited]);
+  useEffect(() => saveStorage(STORAGE_KEYS.ihramAllowed, ihramAllowed), [ihramAllowed]);
+  useEffect(() => saveStorage(STORAGE_KEYS.faqs, faqs), [faqs]);
+  useEffect(() => saveStorage(STORAGE_KEYS.landmarks, landmarks), [landmarks]);
+  useEffect(() => saveStorage(STORAGE_KEYS.restaurants, restaurants), [restaurants]);
+  useEffect(() => saveStorage(STORAGE_KEYS.hotelRequest, hotelRequest), [hotelRequest]);
+  useEffect(() => saveStorage(STORAGE_KEYS.settings, settings), [settings]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -330,11 +347,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const setLang = (l: Language) => setLangState(l);
-
   const cycleLang = () => {
     const order: Language[] = ['en', 'ar', 'si', 'ta'];
-    const next = order[(order.indexOf(lang) + 1) % order.length];
-    setLangState(next);
+    setLangState(order[(order.indexOf(lang) + 1) % order.length]);
   };
 
   const setTheme = (m: ThemeMode) => setThemeState(m);
@@ -367,17 +382,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const getText = (key: string, fallback: string) => {
-    return key in editableTexts ? editableTexts[key] : fallback;
-  };
+  const getText = (key: string, fallback: string) =>
+    key in editableTexts ? editableTexts[key] : fallback;
 
-  const setEditableText = (key: string, value: string) => {
+  const setEditableText = (key: string, value: string) =>
     setEditableTexts((prev) => ({ ...prev, [key]: value }));
-  };
 
-  const getImage = (key: string, fallback: string) => {
-    return editableImages[key] || fallback;
-  };
+  const getImage = (key: string, fallback: string) => editableImages[key] || fallback;
 
   const setEditableImage = (key: string, value: string | null) => {
     setEditableImages((prev) => {
@@ -390,17 +401,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const getLocation = (key: string, fallback: EditableLocationData): EditableLocationData => {
-    return editableLocations[key] ?? fallback;
-  };
+  const getLocation = (key: string, fallback: EditableLocationData): EditableLocationData =>
+    editableLocations[key] ?? fallback;
 
-  const setEditableLocation = (key: string, value: EditableLocationData) => {
+  const setEditableLocation = (key: string, value: EditableLocationData) =>
     setEditableLocations((prev) => ({ ...prev, [key]: value }));
-  };
 
-  const getQR = (key: string, fallbackPayload: string): EditableQRData => {
-    return editableQRs[key] ?? { payload: fallbackPayload };
-  };
+  const getQR = (key: string, fallbackPayload: string): EditableQRData =>
+    editableQRs[key] ?? { payload: fallbackPayload };
 
   const setEditableQR = (key: string, value: EditableQRData | null) => {
     setEditableQRs((prev) => {
@@ -413,9 +421,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const getCustomTiles = (sectionId: string): CustomTile[] => {
-    return customTiles[sectionId] ?? [];
-  };
+  const getCustomTiles = (sectionId: string): CustomTile[] => customTiles[sectionId] ?? [];
 
   const addCustomTile = (sectionId: string, tile: Omit<CustomTile, 'id'>) => {
     const newTile: CustomTile = { ...tile, id: `tile-${Date.now()}` };
@@ -448,19 +454,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setReviews((prev) => [entry, ...prev]);
   };
 
-  const toggleTripMeal = (tripId: string, mealId: string) => {
-    setTrips((prev) =>
-      prev.map((trip) => {
-        if (trip.id !== tripId) return trip;
-        const exists = trip.enabledMealIds.includes(mealId);
-        return {
-          ...trip,
-          enabledMealIds: exists
-            ? trip.enabledMealIds.filter((id) => id !== mealId)
-            : [...trip.enabledMealIds, mealId],
-        };
-      })
-    );
+  const addTrip = (trip: Trip) => {
+    setTrips((prev) => [...prev, trip]);
   };
 
   const updateTripField = (tripId: string, patch: Partial<Trip>) => {
@@ -469,41 +464,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const addBooking = (booking: Booking) => {
-    setBookings((prev) => [booking, ...prev]);
-    if (booking.seatChangeRequest.trim()) {
-      addOrUpdateSeatRequest(booking, booking.seatChangeRequest);
-    }
+  const deleteTrip = (tripId: string) => {
+    setTrips((prev) => (prev.length <= 1 ? prev : prev.filter((tr) => tr.id !== tripId)));
   };
 
-  const updateBooking = (bookingId: string, patch: Partial<Booking>) => {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, ...patch } : b))
-    );
+  const moveTrip = (index: number, direction: 'up' | 'down') => {
+    setTrips((prev) => reorderItem(prev, index, direction));
   };
 
-  const updateBookingStatus = (bookingId: string, status: BookingStatus) => {
-    updateBooking(bookingId, { status });
-  };
-
-  const swapSeat = (bookingId: string, passengerId: string, newSeat: string) => {
-    setBookings((prev) => swapBookingSeat(prev, bookingId, passengerId, newSeat));
-    setSeatRequests((prev) =>
-      prev.map((req) => {
-        if (req.bookingId !== bookingId) return req;
-        const target = swapBookingSeat(bookings, bookingId, passengerId, newSeat).find(
-          (b) => b.id === bookingId
-        );
+  const toggleReservedSeat = (tripId: string, seatId: string) => {
+    setTrips((prev) =>
+      prev.map((tr) => {
+        if (tr.id !== tripId) return tr;
+        const current = tr.reservedSeats ?? [];
+        const exists = current.includes(seatId);
         return {
-          ...req,
-          currentSeats: target ? target.passengers.map((p) => p.seatNumber) : req.currentSeats,
+          ...tr,
+          reservedSeats: exists ? current.filter((s) => s !== seatId) : [...current, seatId],
         };
       })
     );
-  };
-
-  const importBookings = (newBookings: Booking[]) => {
-    setBookings((prev) => [...newBookings, ...prev]);
   };
 
   const addOrUpdateSeatRequest = (booking: Booking, note: string) => {
@@ -536,10 +516,133 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const addBooking = (booking: Booking) => {
+    setBookings((prev) => [booking, ...prev]);
+    if (booking.seatChangeRequest.trim()) {
+      addOrUpdateSeatRequest(booking, booking.seatChangeRequest);
+    }
+    if (settings.googleAppsScriptWebhookUrl.trim()) {
+      fetch(settings.googleAppsScriptWebhookUrl.trim(), {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'new_booking', booking }),
+      }).catch(() => {});
+    }
+  };
+
+  const updateBooking = (bookingId: string, patch: Partial<Booking>) => {
+    setBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, ...patch } : b)));
+  };
+
+  const updateBookingStatus = (bookingId: string, status: BookingStatus) => {
+    updateBooking(bookingId, { status });
+  };
+
+  const deleteBooking = (bookingId: string) => {
+    setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+    setSeatRequests((prev) => prev.filter((r) => r.bookingId !== bookingId));
+  };
+
+  const swapSeat = (bookingId: string, passengerId: string, newSeat: string) => {
+    setBookings((prev) => {
+      const updated = swapBookingSeat(prev, bookingId, passengerId, newSeat);
+      const target = updated.find((b) => b.id === bookingId);
+      setSeatRequests((reqs) =>
+        reqs.map((req) =>
+          req.bookingId === bookingId && target
+            ? { ...req, currentSeats: target.passengers.map((p) => p.seatNumber) }
+            : req
+        )
+      );
+      return updated;
+    });
+  };
+
+  const importBookings = (newBookings: Booking[]) => {
+    setBookings((prev) => [...newBookings, ...prev]);
+  };
+
   const markSeatRequestDone = (requestId: string) => {
     setSeatRequests((prev) =>
       prev.map((r) => (r.id === requestId ? { ...r, status: 'Done' } : r))
     );
+  };
+
+  const deleteSeatRequest = (requestId: string) => {
+    setSeatRequests((prev) => prev.filter((r) => r.id !== requestId));
+  };
+
+  // Guidelines CRUD
+  const addGuideline = (text: string) => {
+    if (!text.trim()) return;
+    setGuidelines((prev) => [...prev, text.trim()]);
+  };
+  const updateGuideline = (idx: number, text: string) => {
+    setGuidelines((prev) => prev.map((g, i) => (i === idx ? text : g)));
+  };
+  const deleteGuideline = (idx: number) => {
+    setGuidelines((prev) => prev.filter((_, i) => i !== idx));
+  };
+  const moveGuideline = (idx: number, direction: 'up' | 'down') => {
+    setGuidelines((prev) => reorderItem(prev, idx, direction));
+  };
+
+  // Umrah Steps CRUD
+  const addUmrahStep = (step: Omit<UmrahStepItem, 'id' | 'step'>) => {
+    setUmrahSteps((prev) => [
+      ...prev,
+      { ...step, id: `step-${Date.now()}`, step: prev.length + 1 },
+    ]);
+  };
+  const deleteUmrahStep = (id: string) => {
+    setUmrahSteps((prev) =>
+      prev
+        .filter((s) => s.id !== id)
+        .map((s, idx) => ({ ...s, step: idx + 1 }))
+    );
+  };
+  const moveUmrahStep = (idx: number, direction: 'up' | 'down') => {
+    setUmrahSteps((prev) =>
+      reorderItem(prev, idx, direction).map((s, i) => ({ ...s, step: i + 1 }))
+    );
+  };
+
+  // Ihram rules CRUD
+  const addIhramRule = (kind: 'prohibited' | 'allowed', rule: string) => {
+    if (!rule.trim()) return;
+    if (kind === 'prohibited') setIhramProhibited((p) => [...p, rule.trim()]);
+    else setIhramAllowed((p) => [...p, rule.trim()]);
+  };
+  const deleteIhramRule = (kind: 'prohibited' | 'allowed', idx: number) => {
+    if (kind === 'prohibited') setIhramProhibited((p) => p.filter((_, i) => i !== idx));
+    else setIhramAllowed((p) => p.filter((_, i) => i !== idx));
+  };
+
+  // FAQ CRUD
+  const addFaq = (q: string, a: string) => {
+    if (!q.trim() || !a.trim()) return;
+    setFaqs((prev) => [...prev, { id: `faq-${Date.now()}`, q: q.trim(), a: a.trim() }]);
+  };
+  const deleteFaq = (id: string) => {
+    setFaqs((prev) => prev.filter((f) => f.id !== id));
+  };
+  const moveFaq = (idx: number, direction: 'up' | 'down') => {
+    setFaqs((prev) => reorderItem(prev, idx, direction));
+  };
+
+  // Ziyarah Landmarks & Halal Restaurants CRUD
+  const addLandmark = (site: Omit<ZiyarahLandmark, 'id'>) => {
+    setLandmarks((prev) => [...prev, { ...site, id: `ziy-${Date.now()}` }]);
+  };
+  const deleteLandmark = (id: string) => {
+    setLandmarks((prev) => prev.filter((z) => z.id !== id));
+  };
+  const addRestaurant = (spot: Omit<RestaurantSpot, 'id'>) => {
+    setRestaurants((prev) => [...prev, { ...spot, id: `rest-${Date.now()}` }]);
+  };
+  const deleteRestaurant = (id: string) => {
+    setRestaurants((prev) => prev.filter((r) => r.id !== id));
   };
 
   const updateSettings = (patch: Partial<AppSettings>) => {
@@ -549,7 +652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const exportFullBackupJson = () => {
     return JSON.stringify(
       {
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         editableTexts,
         editableImages,
@@ -560,6 +663,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         trips,
         bookings,
         seatRequests,
+        guidelines,
+        umrahSteps,
+        ihramProhibited,
+        ihramAllowed,
+        faqs,
+        landmarks,
+        restaurants,
         hotelRequest,
         settings,
       },
@@ -580,6 +690,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (Array.isArray(parsed.trips)) setTrips(parsed.trips);
       if (Array.isArray(parsed.bookings)) setBookings(parsed.bookings);
       if (Array.isArray(parsed.seatRequests)) setSeatRequests(parsed.seatRequests);
+      if (Array.isArray(parsed.guidelines)) setGuidelines(parsed.guidelines);
+      if (Array.isArray(parsed.umrahSteps)) setUmrahSteps(parsed.umrahSteps);
+      if (Array.isArray(parsed.ihramProhibited)) setIhramProhibited(parsed.ihramProhibited);
+      if (Array.isArray(parsed.ihramAllowed)) setIhramAllowed(parsed.ihramAllowed);
+      if (Array.isArray(parsed.faqs)) setFaqs(parsed.faqs);
+      if (Array.isArray(parsed.landmarks)) setLandmarks(parsed.landmarks);
+      if (Array.isArray(parsed.restaurants)) setRestaurants(parsed.restaurants);
       if (parsed.hotelRequest) setHotelRequest(parsed.hotelRequest);
       if (parsed.settings) setSettings(parsed.settings);
       showToast('Full studio backup restored successfully');
@@ -601,6 +718,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleTheme,
         activeTab,
         setActiveTab,
+        guideSubTab,
+        setGuideSubTab,
         devSubTab,
         setDevSubTab,
         devUnlocked,
@@ -627,21 +746,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteCustomTile,
         reviews,
         addReview,
-        murshidOpen,
-        setMurshidOpen,
+        ibrahimOpen,
+        setIbrahimOpen,
         trips,
-        meals: OFFICIAL_MEALS,
-        toggleTripMeal,
+        addTrip,
         updateTripField,
+        deleteTrip,
+        moveTrip,
+        toggleReservedSeat,
         bookings,
         addBooking,
         updateBooking,
         updateBookingStatus,
+        deleteBooking,
         swapSeat,
         importBookings,
         seatRequests,
         addOrUpdateSeatRequest,
         markSeatRequestDone,
+        deleteSeatRequest,
+        guidelines,
+        addGuideline,
+        updateGuideline,
+        deleteGuideline,
+        moveGuideline,
+        umrahSteps,
+        addUmrahStep,
+        deleteUmrahStep,
+        moveUmrahStep,
+        ihramProhibited,
+        ihramAllowed,
+        addIhramRule,
+        deleteIhramRule,
+        faqs,
+        addFaq,
+        deleteFaq,
+        moveFaq,
+        landmarks,
+        addLandmark,
+        deleteLandmark,
+        restaurants,
+        addRestaurant,
+        deleteRestaurant,
         hotelRequest,
         setHotelRequest,
         settings,

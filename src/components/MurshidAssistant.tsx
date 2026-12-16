@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Bot,
+  BookOpenCheck,
   Loader2,
   MessageSquareHeart,
   Send,
@@ -8,7 +8,6 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import type { MadhhabPreference } from '../types/app';
 import { EditableText } from './EditableText';
 
 interface ChatMessage {
@@ -17,27 +16,24 @@ interface ChatMessage {
   text: string;
 }
 
-const MADHHABS: MadhhabPreference[] = ['General', 'Hanafi', "Shafi'i", 'Maliki', 'Hanbali'];
-
 const QUICK_CHIPS = [
-  'When do men wear Ihram from Riyadh?',
-  'What invalidates Tawaf or requires Fidyah?',
-  'Women’s Umrah hair cutting & veil rulings',
-  'How to book Rawdah permit in Nusuk?',
-  'Al Furqan Mosque Riyadh departure & parking rules',
+  'Entering Ihram at Miqat Qarn al-Manazil',
+  'What invalidates Ihram according to Sunnah?',
+  'Authentic Tawaf & Sa’i Duas',
+  'Rawdah permit & Madinah etiquette',
+  'Riyadh departure & parking rules',
 ];
 
-export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const IbrahimPanel: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { lang, t } = useApp();
-  const [madhhab, setMadhhab] = useState<MadhhabPreference>('General');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
-      id: 'welcome-murshid',
+      id: 'welcome-ibrahim',
       role: 'assistant',
-      text: 'Assalamu Alaikum wa Rahmatullahi wa Barakatuh! I am Abu Asma AI Murshid. Select your Madhhab preference above and ask any question about Umrah Manasik, Qarn al-Manazil Miqat, women’s rulings, Rawdah Nusuk permits, or our Riyadh departures.',
+      text: 'Assalamu Alaikum wa Rahmatullahi wa Barakatuh. I am Ibrahim, your Umrah & Sunnah assistant. Every ruling I share is grounded strictly in the Noble Qur’an, the authentic Sunnah (Sahih al-Bukhari & Sahih Muslim), and the scholarly methodology of IslamQA.info (Shaykh Muhammad Salih al-Munajjid, Shaykh Ibn Baz, Shaykh Ibn Uthaymeen, Shaykh Al-Albani). Ask any question below.',
     },
   ]);
 
@@ -57,19 +53,18 @@ export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false 
     setLoading(true);
 
     try {
-      const res = await fetch('/api/murshid', {
+      const res = await fetch('/api/ibrahim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: trimmed,
           lang,
-          madhhab,
           history: nextHistory.slice(-6).map((m) => ({ role: m.role, text: m.text })),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data?.error || 'Could not reach Abu Asma AI Murshid.');
+        throw new Error(data?.error || 'Could not reach Ibrahim right now.');
       }
       setMessages((prev) => [
         ...prev,
@@ -80,9 +75,7 @@ export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false 
         },
       ]);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to reach Abu Asma AI Murshid.'
-      );
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Ibrahim.');
     } finally {
       setLoading(false);
     }
@@ -102,33 +95,18 @@ export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false 
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
               <Sparkles className="h-3.5 w-3.5" />
               <span>
-                <EditableText id="murshid-eyebrow" defaultValue={t.superApp.murshidEyebrow} />
+                <EditableText id="ibrahim-eyebrow" defaultValue={t.superApp.ibrahimEyebrow} />
               </span>
             </p>
             <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-              <EditableText id="murshid-title" defaultValue={t.superApp.murshidTitle} />
+              <EditableText id="ibrahim-title" defaultValue={t.superApp.ibrahimTitle} />
             </h2>
           </div>
+          <span className="rounded-xl bg-[#EDE6D5] dark:bg-[#071D17] px-3 py-1.5 text-xs font-semibold text-[#082920] dark:text-[#DFC082]">
+            Qur’an · Sahih Sunnah · IslamQA.info
+          </span>
         </div>
       )}
-
-      {/* Madhhab Selector */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {MADHHABS.map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMadhhab(m)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold luxury-transition ${
-              madhhab === m
-                ? 'bg-[#082920] text-[#F6F2E7] dark:bg-[#DFC082] dark:text-[#041410]'
-                : 'bg-[#EDE6D5] dark:bg-[#071D17] text-[#5C6B66] dark:text-[#A9BDB5]'
-            }`}
-          >
-            {m}
-          </button>
-        ))}
-      </div>
 
       {/* Quick Chips */}
       <div className="flex flex-wrap gap-1.5">
@@ -147,7 +125,7 @@ export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false 
       {/* Messages Feed */}
       <div
         className={`flex-1 overflow-y-auto luxury-scroll rounded-2xl border border-[#082920]/10 dark:border-[#DFC082]/15 bg-[#F6F2E7]/60 dark:bg-[#041410]/60 p-4 space-y-3 ${
-          compact ? 'min-h-[240px] max-h-[340px]' : 'min-h-[220px] max-h-[360px]'
+          compact ? 'min-h-[240px] max-h-[340px]' : 'min-h-[240px] max-h-[400px]'
         }`}
       >
         {messages.map((m) => (
@@ -169,7 +147,7 @@ export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false 
         {loading && (
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#B8924A] dark:text-[#DFC082]">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Consulting Umrah Fiqh &amp; Riyadh guide...</span>
+            <span>Checking Noble Qur’an, Sahih Hadith &amp; IslamQA.info references...</span>
           </div>
         )}
       </div>
@@ -192,45 +170,45 @@ export const MurshidPanel: React.FC<{ compact?: boolean }> = ({ compact = false 
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={t.superApp.murshidPlaceholder}
-          aria-label="Ask Abu Asma AI Murshid"
+          placeholder={t.superApp.ibrahimPlaceholder}
+          aria-label="Ask Ibrahim"
           className="flex-1 rounded-xl border border-[#082920]/20 dark:border-[#DFC082]/25 bg-[#F6F2E7] dark:bg-[#041410] px-4 py-3 text-sm focus:border-[#B8924A] focus:outline-none"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          aria-label="Send question to AI Murshid"
+          aria-label="Send question to Ibrahim"
           className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#082920] dark:bg-[#DFC082] px-4 text-xs font-semibold text-[#F6F2E7] dark:text-[#041410] disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
-          <span className="hidden sm:inline">{t.superApp.askMurshidBtn}</span>
+          <span className="hidden sm:inline">{t.superApp.askIbrahimBtn}</span>
         </button>
       </form>
     </div>
   );
 };
 
-export const MurshidFloatingButton: React.FC = () => {
-  const { murshidOpen, setMurshidOpen, t } = useApp();
+export const IbrahimFloatingButton: React.FC = () => {
+  const { ibrahimOpen, setIbrahimOpen, t } = useApp();
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setMurshidOpen(true)}
-        aria-label={t.superApp.murshidTitle}
+        onClick={() => setIbrahimOpen(true)}
+        aria-label={t.superApp.ibrahimTitle}
         className="no-print fixed bottom-[76px] min-[960px]:bottom-6 end-3 min-[960px]:end-auto min-[960px]:start-6 z-40 inline-flex items-center gap-1.5 rounded-full min-[960px]:rounded-2xl border border-[#DFC082]/50 bg-[#082920]/95 dark:bg-[#DFC082]/95 px-3.5 py-2.5 min-[960px]:px-4 min-[960px]:py-3 text-xs font-semibold text-[#F6F2E7] dark:text-[#041410] shadow-xl hover:opacity-95 backdrop-blur-md luxury-transition"
       >
-        <Bot className="h-4 w-4 text-[#DFC082] dark:text-[#041410]" />
-        <span>{t.superApp.murshidShortBtn}</span>
+        <BookOpenCheck className="h-4 w-4 text-[#DFC082] dark:text-[#041410]" />
+        <span>{t.superApp.ibrahimShortBtn}</span>
       </button>
 
-      {murshidOpen && (
+      {ibrahimOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={t.superApp.murshidTitle}
-          onClick={() => setMurshidOpen(false)}
+          aria-label={t.superApp.ibrahimTitle}
+          onClick={() => setIbrahimOpen(false)}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#041410]/70 backdrop-blur-sm p-3 sm:p-6"
         >
           <div
@@ -244,24 +222,24 @@ export const MurshidFloatingButton: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-display text-2xl font-bold text-[#082920] dark:text-[#F5F1E6]">
-                    {t.superApp.murshidTitle}
+                    {t.superApp.ibrahimTitle}
                   </h3>
                   <p className="text-xs text-[#5C6B66] dark:text-[#A9BDB5]">
-                    {t.superApp.murshidEyebrow}
+                    {t.superApp.ibrahimEyebrow}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setMurshidOpen(false)}
-                aria-label="Close AI Murshid"
+                onClick={() => setIbrahimOpen(false)}
+                aria-label="Close Ibrahim"
                 className="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-[#082920]/15 dark:border-[#DFC082]/25"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <MurshidPanel compact />
+            <IbrahimPanel compact />
           </div>
         </div>
       )}

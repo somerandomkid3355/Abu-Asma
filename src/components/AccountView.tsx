@@ -245,7 +245,7 @@ export const AccountView: React.FC = () => {
             <p className="mt-1 text-sm text-[#5C6B66] dark:text-[#A9BDB5]">
               {devUnlocked
                 ? 'Studio is currently unlocked — live inline editing of all texts, photos, QR codes, and map pins is active.'
-                : 'Manage pilgrim manifest, coach seat swaps, family food matrix, and hotel room requests.'}
+                : 'Manage ID verification, financial ledger, visual bus chart, and hotel room requests.'}
             </p>
           </div>
           <button

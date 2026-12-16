@@ -1,18 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aggregateFoodMatrix,
+  buildGoogleSheetsTsv,
   calculateBookingPackageTotal,
   calculateQiblaBearing,
+  computeFinancialLedger,
+  detectDuplicateBookings,
   formatHotelWhatsappMessage,
   formatWhatsappPhone,
   generateCoachSeats,
   getNextPrayerCountdown,
+  isValidTenDigitIqama,
   parseCsvToBookings,
   suggestRoomsFromBookings,
   swapBookingSeat,
 } from './calculations';
-import type { Booking, MealItem, Trip } from '../types/app';
+import type { Booking, Trip } from '../types/app';
 
 const sampleTrip: Trip = {
   id: 'trip-dec-24',
@@ -26,18 +29,12 @@ const sampleTrip: Trip = {
   madinahHotel: 'Madinah Markazia Hotel',
   startingPrice: 360,
   imageUrl: '/test.jpg',
-  enabledMealIds: ['fri-lunch-chicken', 'fri-dinner-roti'],
   roomTiers: [
     { id: 'tier-couples', name: 'Couples double bed', capacityLabel: '2 Guests', bedCount: 2, pricePerPerson: 475 },
     { id: 'tier-triple', name: 'Triple bed room', capacityLabel: '3 Guests', bedCount: 3, pricePerPerson: 400 },
     { id: 'tier-standard', name: 'Standard sharing', capacityLabel: '4-6 Guests', bedCount: 4, pricePerPerson: 360 },
   ],
 };
-
-const sampleMeals: MealItem[] = [
-  { id: 'fri-lunch-chicken', dayLabel: 'Friday lunch', city: 'Makkah', name: 'Biryani Chicken', shortLabel: 'Fri Lunch Chicken', price: 15 },
-  { id: 'fri-dinner-roti', dayLabel: 'Friday dinner', city: 'Makkah', name: 'Roti Beef', shortLabel: 'Fri Dinner Roti', price: 13 },
-];
 
 const sampleBookings: Booking[] = [
   {
@@ -48,10 +45,13 @@ const sampleBookings: Booking[] = [
     mobile: '0504150373',
     roomTierId: 'tier-couples',
     passengers: [
-      { id: 'p1', fullName: 'Abdullah', gender: 'Male', seatNumber: '01A' },
-      { id: 'p2', fullName: 'Amina', gender: 'Female', seatNumber: '01B' },
+      { id: 'p1', fullName: 'Abdullah', gender: 'Male', idOrIqama: '2418930412', seatNumber: '01A' },
+      { id: 'p2', fullName: 'Amina', gender: 'Female', idOrIqama: '2418930499', seatNumber: '01B' },
     ],
-    mealQuantities: { 'fri-lunch-chicken': 2, 'fri-dinner-roti': 1 },
+    extraEmptySeats: 1,
+    extraBeds: 1,
+    amountReceived: 1000,
+    broughtForward: 50,
     flaskContribution: 'Milk Tea',
     specialRequest: 'Room near elevator',
     seatChangeRequest: '',
@@ -66,11 +66,10 @@ const sampleBookings: Booking[] = [
     mobile: '0551234567',
     roomTierId: 'tier-triple',
     passengers: [
-      { id: 'p3', fullName: 'Yusuf', gender: 'Male', seatNumber: '06A' },
-      { id: 'p4', fullName: 'Maryam', gender: 'Female', seatNumber: '06B' },
+      { id: 'p3', fullName: 'Yusuf', gender: 'Male', idOrIqama: '2390118475', seatNumber: '06A' },
+      { id: 'p4', fullName: 'Maryam', gender: 'Female', idOrIqama: '2390118502', seatNumber: '06B' },
       { id: 'p5', fullName: 'Zayd', gender: 'Child', seatNumber: '06C' },
     ],
-    mealQuantities: { 'fri-lunch-chicken': 3 },
     flaskContribution: 'None',
     specialRequest: '',
     seatChangeRequest: 'I want front seat',
@@ -91,20 +90,55 @@ test('generateCoachSeats creates 45 seats with front, rear, and backrow sections
   assert.equal(seats.filter((s) => s.section === 'backrow').length, 5);
 });
 
-test('calculateBookingPackageTotal sums package and meals accurately', () => {
-  const result = calculateBookingPackageTotal(sampleBookings[0], sampleTrip, sampleMeals);
+test('calculateBookingPackageTotal sums package, extra seats, extra beds, and balances accurately', () => {
+  const result = calculateBookingPackageTotal(sampleBookings[0], sampleTrip);
   assert.equal(result.packageSar, 950);
-  assert.equal(result.mealsSar, 43);
-  assert.equal(result.grandTotalSar, 993);
+  assert.equal(result.extraSeatsSar, 150);
+  assert.equal(result.extraBedsSar, 120);
+  assert.equal(result.grossTotalSar, 1220);
+  assert.equal(result.netTotalSar, 1220);
+  assert.equal(result.receivedSar, 1000);
+  assert.equal(result.broughtForwardSar, 50);
+  assert.equal(result.balanceDueSar, 270);
 });
 
-test('aggregateFoodMatrix sums plates and total SAR across families', () => {
-  const summary = aggregateFoodMatrix(sampleBookings, sampleMeals, 'trip-dec-24');
-  assert.equal(summary.totalsByMealId['fri-lunch-chicken'], 5);
-  assert.equal(summary.totalsByMealId['fri-dinner-roti'], 1);
-  assert.equal(summary.totalPlates, 6);
-  assert.equal(summary.totalFoodAmountSar, 5 * 15 + 13);
-  assert.equal(summary.familyRows.length, 2);
+test('computeFinancialLedger calculates row balances and grand totals', () => {
+  const ledger = computeFinancialLedger(sampleBookings, sampleTrip);
+  assert.equal(ledger.rows.length, 2);
+  assert.equal(ledger.totals.seats, 6); // 2+1 extra + 3
+  assert.equal(ledger.totals.gross, 1220 + 1200);
+  assert.equal(ledger.totals.rcvd, 1000);
+  assert.equal(ledger.totals.bf, 50);
+  assert.equal(ledger.totals.bal, 270 + 1200);
+});
+
+test('isValidTenDigitIqama verifies 10-digit Iqama rules', () => {
+  assert.equal(isValidTenDigitIqama('2418930412').valid, true);
+  assert.equal(isValidTenDigitIqama('1098765432').valid, true);
+  assert.equal(isValidTenDigitIqama('3098765432').valid, false);
+  assert.equal(isValidTenDigitIqama('N9482710').valid, false);
+});
+
+test('detectDuplicateBookings flags same mobile or Iqama across active bookings on same trip', () => {
+  const dupBooking: Booking = {
+    ...sampleBookings[1],
+    id: 'b3',
+    bookingRef: 'AA-24D-999',
+    mobile: '+966 50 415 0373',
+    passengers: [
+      { id: 'px', fullName: 'Test Guest', gender: 'Male', idOrIqama: '2999999999', seatNumber: '09A' },
+    ],
+  };
+  const dups = detectDuplicateBookings(dupBooking, sampleBookings);
+  assert.deepEqual(dups, ['AA-24D-101']);
+});
+
+test('buildGoogleSheetsTsv formats clean tab-separated paste output', () => {
+  const tsv = buildGoogleSheetsTsv(
+    ['No.', 'Name', 'Bal'],
+    [[1, 'Brother\tAbdullah\nAl-Hakeem', 270]]
+  );
+  assert.equal(tsv, 'No.\tName\tBal\n1\tBrother Abdullah Al-Hakeem\t270');
 });
 
 test('suggestRoomsFromBookings derives room lines from active manifest', () => {
@@ -177,4 +211,3 @@ test('getNextPrayerCountdown identifies next Salah and wraps past Isha', () => {
   assert.equal(lateNight.nextName, 'Fajr');
   assert.equal(lateNight.minutesRemaining, 60 + 5 * 60 + 38);
 });
-

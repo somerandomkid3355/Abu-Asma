@@ -725,9 +725,9 @@ export const INITIAL_REVIEWS: PilgrimReview[] = [
     name: 'Brother Abdullah & Family',
     origin: 'Malabar · Living in Ar Rabwah, Riyadh',
     rating: 5,
-    tripTitle: 'Makkah & Madeenah Weekend Ziyarah',
+    tripTitle: 'Makkah & Madeenah Royal Ziyarah',
     comment:
-      'Alhamdulillah, departing right from Al Furqan Mosque made everything easy with elderly parents. The 24/7 shuttle at Le Méridien Towers and fresh Biryani/Idli group meals saved so much energy.',
+      'Alhamdulillah, departing right from Al Furqan Mosque made everything easy with elderly parents. The 24/7 shuttle at Le Méridien Towers and clear hotel rooms saved so much energy.',
     createdAt: '2026-12-08T10:00:00Z',
   },
   {
@@ -737,7 +737,7 @@ export const INITIAL_REVIEWS: PilgrimReview[] = [
     rating: 5,
     tripTitle: 'Dec Last Week Umrah',
     comment:
-      'Having String Hoppers and Roti Beef ready after Salah in Makkah and Madinah felt just like home. Moulavi Mafhoom guided our kids gently through every step from Qarn al-Manazil to Quba.',
+      'Having the Ziyarah & Halal landmark pins near Haram made finding family-friendly Kerala and Ceylon spots effortless. Moulavi Mafhoom guided our kids gently from Qarn al-Manazil to Quba.',
     createdAt: '2026-12-10T18:30:00Z',
   },
   {

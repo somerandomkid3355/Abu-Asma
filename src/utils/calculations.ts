@@ -1,123 +1,234 @@
+import { EXTRA_BED_RATE_SAR, EXTRA_EMPTY_SEAT_RATE_SAR } from '../data/seedData';
 import type {
   BedCapacity,
   Booking,
   CoachSeatSpec,
   HotelRequestState,
   HotelRoomLine,
-  MealItem,
+  LedgerPaymentStatus,
   Passenger,
   Trip,
 } from '../types/app';
 
 export function generateCoachSeats(): CoachSeatSpec[] {
   const seats: CoachSeatSpec[] = [];
-  // Rows 01 to 05 before Middle Doors (2x2)
   for (let row = 1; row <= 5; row++) {
     const r = String(row).padStart(2, '0');
     (['A', 'B', 'C', 'D'] as const).forEach((col) => {
       seats.push({ id: `${r}${col}`, row, col, section: 'front' });
     });
   }
-  // Rows 06 to 10 after Middle Doors (2x2)
   for (let row = 6; row <= 10; row++) {
     const r = String(row).padStart(2, '0');
     (['A', 'B', 'C', 'D'] as const).forEach((col) => {
       seats.push({ id: `${r}${col}`, row, col, section: 'rear' });
     });
   }
-  // Back row 11 (5 seats: 11A-11E)
   (['A', 'B', 'C', 'D', 'E'] as const).forEach((col) => {
     seats.push({ id: `11${col}`, row: 11, col, section: 'backrow' });
   });
   return seats;
 }
 
-export function calculateMealTotal(
-  mealQuantities: Record<string, number>,
-  meals: MealItem[]
-): number {
-  return meals.reduce((sum, meal) => {
-    const qty = Math.max(0, mealQuantities[meal.id] || 0);
-    return sum + qty * meal.price;
-  }, 0);
-}
-
 export function calculateBookingPackageTotal(
-  booking: Pick<Booking, 'passengers' | 'roomTierId' | 'mealQuantities'>,
-  trip: Trip,
-  meals: MealItem[]
-): { packageSar: number; mealsSar: number; grandTotalSar: number } {
+  booking: Pick<
+    Booking,
+    | 'passengers'
+    | 'roomTierId'
+    | 'extraEmptySeats'
+    | 'extraBeds'
+    | 'perSeatRateOverride'
+    | 'netTotalOverride'
+    | 'amountReceived'
+    | 'broughtForward'
+  >,
+  trip: Trip
+): {
+  paxCount: number;
+  perSeatRateSar: number;
+  packageSar: number;
+  extraSeatsSar: number;
+  extraBedsSar: number;
+  grossTotalSar: number;
+  netTotalSar: number;
+  receivedSar: number;
+  balanceDueSar: number;
+  broughtForwardSar: number;
+} {
   const tier =
     trip.roomTiers.find((t) => t.id === booking.roomTierId) ?? trip.roomTiers[0];
   const paxCount = Math.max(1, booking.passengers.length);
-  const packageSar = (tier?.pricePerPerson ?? trip.startingPrice) * paxCount;
-  const mealsSar = calculateMealTotal(booking.mealQuantities, meals);
+  const perSeatRateSar =
+    typeof booking.perSeatRateOverride === 'number'
+      ? Math.max(0, booking.perSeatRateOverride)
+      : tier?.pricePerPerson ?? trip.startingPrice;
+  const packageSar = perSeatRateSar * paxCount;
+  const extraSeatsSar = Math.max(0, booking.extraEmptySeats || 0) * EXTRA_EMPTY_SEAT_RATE_SAR;
+  const extraBedsSar = Math.max(0, booking.extraBeds || 0) * EXTRA_BED_RATE_SAR;
+  const grossTotalSar = packageSar + extraSeatsSar + extraBedsSar;
+  const netTotalSar =
+    typeof booking.netTotalOverride === 'number'
+      ? Math.max(0, booking.netTotalOverride)
+      : grossTotalSar;
+  const receivedSar = Math.max(0, booking.amountReceived || 0);
+  const broughtForwardSar = Math.max(0, booking.broughtForward || 0);
+  const balanceDueSar = Math.max(0, netTotalSar + broughtForwardSar - receivedSar);
+
   return {
+    paxCount,
+    perSeatRateSar,
     packageSar,
-    mealsSar,
-    grandTotalSar: packageSar + mealsSar,
+    extraSeatsSar,
+    extraBedsSar,
+    grossTotalSar,
+    netTotalSar,
+    receivedSar,
+    balanceDueSar,
+    broughtForwardSar,
   };
 }
 
-export interface FoodSummaryResult {
-  totalsByMealId: Record<string, number>;
-  totalPlates: number;
-  totalFoodAmountSar: number;
-  familyRows: Array<{
-    bookingId: string;
-    bookingRef: string;
-    familyHeadName: string;
-    mobile: string;
-    quantities: Record<string, number>;
-    totalAmountSar: number;
-  }>;
+export function isValidTenDigitIqama(raw?: string): {
+  valid: boolean;
+  cleaned: string;
+  reason: string;
+} {
+  const cleaned = (raw ?? '').replace(/\s+/g, '').trim();
+  if (!cleaned) {
+    return { valid: false, cleaned: '', reason: 'Missing ID number' };
+  }
+  if (/^[12]\d{9}$/.test(cleaned)) {
+    return { valid: true, cleaned, reason: 'Valid 10-digit Saudi ID / Iqama' };
+  }
+  if (/^\d{10}$/.test(cleaned)) {
+    return { valid: false, cleaned, reason: '10 digits, should start with 1 or 2 for Iqama' };
+  }
+  return { valid: false, cleaned, reason: 'Not a 10-digit Iqama (Passport / partial)' };
 }
 
-export function aggregateFoodMatrix(
-  bookings: Booking[],
-  meals: MealItem[],
-  tripIdFilter?: string
-): FoodSummaryResult {
-  const activeBookings = bookings.filter(
-    (b) => b.status !== 'Cancelled' && (!tripIdFilter || b.tripId === tripIdFilter)
+export function normalizeMobileLast9(raw?: string): string {
+  const digits = (raw ?? '').replace(/\D/g, '');
+  return digits.length >= 9 ? digits.slice(-9) : digits;
+}
+
+export function detectDuplicateBookings(
+  target: Booking,
+  allBookings: Booking[]
+): string[] {
+  const targetMob = normalizeMobileLast9(target.mobile);
+  const targetIds = new Set(
+    target.passengers
+      .map((p) => (p.idOrIqama ?? '').trim().toUpperCase())
+      .filter((id) => id.length >= 6)
   );
-  const totalsByMealId: Record<string, number> = {};
-  meals.forEach((m) => {
-    totalsByMealId[m.id] = 0;
+
+  const dupRefs: string[] = [];
+  allBookings.forEach((other) => {
+    if (other.id === target.id || other.status === 'Cancelled') return;
+    if (other.tripId !== target.tripId) return;
+
+    const otherMob = normalizeMobileLast9(other.mobile);
+    const mobileMatch = targetMob.length >= 8 && otherMob === targetMob;
+    const idMatch = other.passengers.some((p) => {
+      const pid = (p.idOrIqama ?? '').trim().toUpperCase();
+      return pid.length >= 6 && targetIds.has(pid);
+    });
+
+    if (mobileMatch || idMatch) {
+      dupRefs.push(other.bookingRef);
+    }
+  });
+  return dupRefs;
+}
+
+export interface FinancialLedgerRow {
+  index: number;
+  bookingId: string;
+  bookingRef: string;
+  familyHeadName: string;
+  seats: number;
+  tierName: string;
+  perSeatRateSar: number;
+  grossTotalSar: number;
+  netTotalSar: number;
+  receivedSar: number;
+  balanceDueSar: number;
+  broughtForwardSar: number;
+  roomNotes: string;
+  ledgerStatus: LedgerPaymentStatus;
+}
+
+export interface FinancialLedgerSummary {
+  rows: FinancialLedgerRow[];
+  totals: {
+    seats: number;
+    gross: number;
+    net: number;
+    rcvd: number;
+    bal: number;
+    bf: number;
+  };
+}
+
+export function computeFinancialLedger(
+  bookings: Booking[],
+  trip: Trip
+): FinancialLedgerSummary {
+  const active = bookings.filter((b) => b.tripId === trip.id && b.status !== 'Cancelled');
+  const rows: FinancialLedgerRow[] = active.map((b, idx) => {
+    const calc = calculateBookingPackageTotal(b, trip);
+    const tier = trip.roomTiers.find((r) => r.id === b.roomTierId) ?? trip.roomTiers[0];
+    const totalSeats = calc.paxCount + Math.max(0, b.extraEmptySeats || 0);
+    const derivedStatus: LedgerPaymentStatus =
+      b.ledgerStatus ??
+      (calc.balanceDueSar === 0 && calc.receivedSar > 0
+        ? 'Paid'
+        : calc.receivedSar > 0
+        ? 'Partial Balance'
+        : 'Pending');
+
+    return {
+      index: idx + 1,
+      bookingId: b.id,
+      bookingRef: b.bookingRef,
+      familyHeadName: b.familyHeadName,
+      seats: totalSeats,
+      tierName: tier?.name ?? 'Standard',
+      perSeatRateSar: calc.perSeatRateSar,
+      grossTotalSar: calc.grossTotalSar,
+      netTotalSar: calc.netTotalSar,
+      receivedSar: calc.receivedSar,
+      balanceDueSar: calc.balanceDueSar,
+      broughtForwardSar: calc.broughtForwardSar,
+      roomNotes: b.roomNotes ?? b.bedPreference ?? '',
+      ledgerStatus: derivedStatus,
+    };
   });
 
-  let totalPlates = 0;
-  let totalFoodAmountSar = 0;
+  const totals = rows.reduce(
+    (acc, r) => ({
+      seats: acc.seats + r.seats,
+      gross: acc.gross + r.grossTotalSar,
+      net: acc.net + r.netTotalSar,
+      rcvd: acc.rcvd + r.receivedSar,
+      bal: acc.bal + r.balanceDueSar,
+      bf: acc.bf + r.broughtForwardSar,
+    }),
+    { seats: 0, gross: 0, net: 0, rcvd: 0, bal: 0, bf: 0 }
+  );
 
-  const familyRows = activeBookings
-    .map((b) => {
-      const quantities: Record<string, number> = {};
-      let rowAmount = 0;
-      meals.forEach((m) => {
-        const q = Math.max(0, b.mealQuantities[m.id] || 0);
-        quantities[m.id] = q;
-        totalsByMealId[m.id] = (totalsByMealId[m.id] || 0) + q;
-        totalPlates += q;
-        rowAmount += q * m.price;
-      });
-      totalFoodAmountSar += rowAmount;
-      return {
-        bookingId: b.id,
-        bookingRef: b.bookingRef,
-        familyHeadName: b.familyHeadName,
-        mobile: b.mobile,
-        quantities,
-        totalAmountSar: rowAmount,
-      };
-    })
-    .filter((row) => row.totalAmountSar > 0 || Object.values(row.quantities).some((v) => v > 0));
+  return { rows, totals };
+}
 
-  return {
-    totalsByMealId,
-    totalPlates,
-    totalFoodAmountSar,
-    familyRows,
-  };
+export function buildGoogleSheetsTsv(
+  headers: string[],
+  rows: Array<Array<string | number>>
+): string {
+  const cleanCell = (val: string | number) =>
+    String(val).replace(/[\t\r\n]+/g, ' ').trim();
+  const headerLine = headers.map(cleanCell).join('\t');
+  const bodyLines = rows.map((row) => row.map(cleanCell).join('\t'));
+  return [headerLine, ...bodyLines].join('\n');
 }
 
 export function suggestRoomsFromBookings(
@@ -148,13 +259,12 @@ export function suggestRoomsFromBookings(
     } else if (b.roomTierId.includes('triple')) {
       tripleCount += Math.max(1, Math.ceil(pax / 3));
     } else {
-      // Standard sharing: group by size
       if (pax === 6) sextCount += 1;
       else if (pax === 5) quintCount += 1;
       else if (pax === 4) quadCount += 1;
       else if (pax === 3) tripleCount += 1;
       else if (pax === 2) doubleCount += 1;
-      else if (pax === 1) quadCount += 1; // shared quad bed slot
+      else if (pax === 1) quadCount += 1;
       else {
         royalSuites += 1;
       }
@@ -206,12 +316,7 @@ export function formatHotelWhatsappMessage(
   const totalRooms = activeLines.reduce((sum, l) => sum + l.quantity, 0);
   const breakdown =
     activeLines.length > 0
-      ? activeLines
-          .map(
-            (l) =>
-              `• ${l.quantity}x ${l.bedCapacity} (${l.roomClass})`
-          )
-          .join('\n')
+      ? activeLines.map((l) => `• ${l.quantity}x ${l.bedCapacity} (${l.roomClass})`).join('\n')
       : '• 0x Rooms';
 
   return `Assalamu Alaikum wa Rahmatullahi wa Barakatuh,
@@ -284,7 +389,7 @@ export function parseCsvToBookings(
         } else {
           inQuotes = !inQuotes;
         }
-      } else if (ch === ',' && !inQuotes) {
+      } else if ((ch === ',' || ch === '\t') && !inQuotes) {
         result.push(current.trim());
         current = '';
       } else {
@@ -341,11 +446,11 @@ export function parseCsvToBookings(
       mobile,
       roomTierId: 'tier-standard',
       passengers,
-      mealQuantities: {},
       flaskContribution: 'None',
       specialRequest: notesIdx >= 0 ? cols[notesIdx] || '' : '',
       seatChangeRequest: '',
       status: 'Confirmed',
+      verificationStatus: 'Approved',
       createdAt: new Date().toISOString(),
     };
   });
@@ -412,4 +517,3 @@ export function getNextPrayerCountdown(
     minutesRemaining: 24 * 60 - nowMinutes + firstTomorrow.mins,
   };
 }
-
